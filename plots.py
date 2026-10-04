@@ -83,3 +83,15 @@ def plot_features(emg, features_df):
     fig.suptitle("Characteristic parameters in time domain", fontsize=14)
     plt.tight_layout()
     return fig
+
+
+def rectified_emg(emg):
+    fig, ax = plt.subplots(figsize=(10, 3))
+    ax.plot(emg["sample"], emg["emg rectified"], linewidth=0.5, color="red", label="rectified EMG")
+    ax.set_title("Rectified EMG signal")
+    ax.set_ylabel("amplitude [mV]")
+    ax.set_xlabel("sample number")
+    ax.legend(fontsize=9)
+    plt.tight_layout()
+    return fig
+    

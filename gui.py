@@ -9,7 +9,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from config import STATISTICS, VIEW_NAMES
 from pattern_parser import pattern_parser
 from processing import process_file
-from plots import plot_raw_vs_filtered, plot_onset_detection, plot_features
+from plots import plot_raw_vs_filtered, plot_onset_detection, plot_features, rectified_emg
 
 
 class EMGApp(QMainWindow):
@@ -51,6 +51,7 @@ class EMGApp(QMainWindow):
         views_group = QGroupBox("Views")
         vg = QVBoxLayout(views_group)
         for key, text in [("raw", "Raw vs Filtered"),
+                          ("rectified", "Rectified EMG"),
                            ("onset", "Onset Detection"),
                            ("features", "Features")]:
             btn = QPushButton(text)
@@ -179,6 +180,8 @@ class EMGApp(QMainWindow):
         self._update_stats(view)
         if view == "raw":
             self._show_plot(plot_raw_vs_filtered(self.emg))
+        elif view == "rectified":
+            self._show_plot(rectified_emg(self.emg))
         elif view == "onset":
             self._show_plot(plot_onset_detection(self.emg))
         elif view == "features":
