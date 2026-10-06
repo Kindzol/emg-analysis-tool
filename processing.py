@@ -111,6 +111,34 @@ def time_domain_features(contraction_df):
         "duration samples": length
     }
 
+def frequency_domain_features(contraction_df, fs=FS):
+    signal = contraction_df["emg filtered"].values
+
+    # fourier my love
+    N = len(signal)
+
+    T = 1 / fs # time step
+
+    fft_values = np.fft.rfft(signal) # rfft because the signal is real-valued, we only need the positive frequencies
+
+    freq = np.fft.rfftfreq(N, T) # frequency axis in Hz
+
+    amplitude = np.abs(fft_values) # amplitude at each frequency
+    power = amplitude ** 2 # power spectrum
+
+    # parameters
+    # MNF
+    mnf = np.sum(freq * power) / np.sum(power)
+
+    # MDF
+    cumulative_power = np.cumsum(power)
+    total_power = cumulative_power[-1] # total power of the signal
+    mdf = freq[np.where(cumulative_power >= total_power / 2)[0][0]] # so the first moment when the cumulative power exceeded half
+
+    return {
+        "MNF": mnf,
+        "MDF": mdf
+    }
 
 
 def process_file(filepath):
@@ -123,6 +151,7 @@ def process_file(filepath):
     features_list = []
     for i, contraction in enumerate(contractions):
         features = time_domain_features(contraction)
+        features.update(frequency_domain_features(contraction))
         features["contraction id"] = i + 1
         features_list.append(features)
 
