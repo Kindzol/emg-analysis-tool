@@ -1,4 +1,8 @@
 import matplotlib.pyplot as plt
+import pyqtgraph as pg
+
+pg.setConfigOption('background', 'w')
+pg.setConfigOption('foreground', 'k')
 
 plt.rcParams.update({
     "text.usetex": False,
@@ -14,6 +18,27 @@ plt.rcParams.update({
     "axes.spines.right": True,
 })
 
+# raw vs filtered
+def plot_raw_vs_filtered_interactive(emg):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("raw vs filtered")
+
+    samples = emg["sample"].values
+    raw = emg["emg value"].values
+    filtered = emg["emg filtered"].values
+
+    p1 = win.addPlot(row=0, col=0, title="raw EMG signal")
+    p1.setLabel('left', 'amplitude', units='mV')
+    p1.setLabel('bottom', 'sample number')
+    p1.plot(samples, raw, pen=pg.mkPen(color='b', width=0.8))
+
+    p2 = win.addPlot(row=1, col=0, title="filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
+    p2.setLabel('left', 'amplitude', units='mV')
+    p2.setLabel('bottom', 'sample number')
+    p2.plot(samples, filtered, pen=pg.mkPen(color='r', width=0.8))
+
+    p2.setXLink(p1)
+    return win
 
 def plot_raw_vs_filtered(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
@@ -32,6 +57,7 @@ def plot_raw_vs_filtered(emg):
     plt.tight_layout()
     return fig
 
+# onset detection
 
 def plot_onset_detection(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
@@ -55,7 +81,7 @@ def plot_onset_detection(emg):
     plt.tight_layout()
     return fig
 
-
+# parameters- time
 def plot_time_domain(emg, features_df):
     fig, axes = plt.subplots(5, 1, figsize=(10, 11))
 
@@ -87,6 +113,7 @@ def plot_time_domain(emg, features_df):
     plt.tight_layout()
     return fig
 
+# parameters- frequency
 
 def plot_frequency_domain(emg, features_df):
     fig, axes = plt.subplots(3, 1, figsize=(10, 7))
@@ -116,6 +143,7 @@ def plot_frequency_domain(emg, features_df):
     plt.tight_layout()
     return fig
 
+# rectified
 
 def rectified_emg(emg):
     fig, ax = plt.subplots(figsize=(10, 3))

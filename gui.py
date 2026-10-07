@@ -1,3 +1,4 @@
+import io
 import sys
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
@@ -9,8 +10,8 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from config import STATISTICS, VIEW_NAMES
 from pattern_parser import pattern_parser
 from processing import process_file
-from plots import plot_raw_vs_filtered, plot_onset_detection, rectified_emg, plot_time_domain, \
-    plot_frequency_domain
+from plots import plot_raw_vs_filtered_interactive, plot_onset_detection, rectified_emg, plot_time_domain, \
+    plot_frequency_domain, plot_raw_vs_filtered
 
 
 class EMGApp(QMainWindow):
@@ -181,7 +182,10 @@ class EMGApp(QMainWindow):
         self.current_view = view
         self._update_stats(view)
         if view == "raw":
-            self._show_plot(plot_raw_vs_filtered(self.emg))
+            self._show_interactive(
+                plot_raw_vs_filtered_interactive(self.emg),
+                plot_raw_vs_filtered(self.emg)
+            )
         elif view == "rectified":
             self._show_plot(rectified_emg(self.emg))
         elif view == "onset":
@@ -241,6 +245,22 @@ class EMGApp(QMainWindow):
             self._log(f"saved: {path}")
         except Exception as e:
             self._log(f"error saving: {e}")
+
+    def _show_interactive(self, widget, fig):
+        while self.plot_inner.count():
+            item = self.plot_inner.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        buf = io.BytesIO()
+        fig.savefig(buf, format='png', dpi=150, bbox_inches='tight')
+        self._fig_buffer = buf
+        self.current_fig = fig
+
+        self.scroll.setWidgetResizable(True)
+        self.plot_container.setMinimumSize(0, 0)
+        widget.setMinimumHeight(500)
+        self.plot_inner.addWidget(widget)
 
 def run():
     app = QApplication(sys.argv)
