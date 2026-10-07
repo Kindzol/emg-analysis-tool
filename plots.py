@@ -56,12 +56,15 @@ def plot_onset_detection(emg):
     return fig
 
 
-def plot_features(emg, features_df):
+def plot_time_domain(emg, features_df):
     fig, axes = plt.subplots(5, 1, figsize=(10, 11))
 
     axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
-    axes[0].fill_between(emg["sample"],emg["emg filtered"].min(), emg["emg filtered"].max(),
-                         where=emg["active trimmed"] == 1,alpha=0.2, color="red", label="detected active")
+    axes[0].fill_between(emg["sample"],
+                         emg["emg filtered"].min(),
+                         emg["emg filtered"].max(),
+                         where=emg["active trimmed"] == 1,
+                         alpha=0.2, color="red", label="detected active")
     axes[0].set_title("EMG signal with detected onsets")
     axes[0].set_ylabel("amplitude [mV]")
     axes[0].set_xlabel("sample number")
@@ -80,7 +83,36 @@ def plot_features(emg, features_df):
         ax.set_xticks(features_df["contraction id"])
         ax.grid(True, linestyle="--", alpha=0.4)
 
-    fig.suptitle("Characteristic parameters in time domain", fontsize=14)
+    fig.suptitle("Time domain parameters", fontsize=14)
+    plt.tight_layout()
+    return fig
+
+
+def plot_frequency_domain(emg, features_df):
+    fig, axes = plt.subplots(3, 1, figsize=(10, 7))
+
+    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].fill_between(emg["sample"],
+                         emg["emg filtered"].min(),
+                         emg["emg filtered"].max(),
+                         where=emg["active trimmed"] == 1,
+                         alpha=0.2, color="red", label="detected active")
+    axes[0].set_title("EMG signal with detected onsets")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].legend(fontsize=9)
+
+    for i, (feature, color) in enumerate([("MNF", "crimson"), ("MDF", "teal")]):
+        ax = axes[i + 1]
+        ax.plot(features_df["contraction id"], features_df[feature],
+                marker="o", linewidth=1.5, markersize=5, color=color)
+        ax.set_title(f"{feature} per contraction")
+        ax.set_ylabel("frequency [Hz]")
+        ax.set_xlabel("contraction id")
+        ax.set_xticks(features_df["contraction id"])
+        ax.grid(True, linestyle="--", alpha=0.4)
+
+    fig.suptitle("Frequency domain parameters", fontsize=14)
     plt.tight_layout()
     return fig
 

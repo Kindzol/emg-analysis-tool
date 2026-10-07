@@ -9,7 +9,8 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from config import STATISTICS, VIEW_NAMES
 from pattern_parser import pattern_parser
 from processing import process_file
-from plots import plot_raw_vs_filtered, plot_onset_detection, plot_features, rectified_emg
+from plots import plot_raw_vs_filtered, plot_onset_detection, rectified_emg, plot_time_domain, \
+    plot_frequency_domain
 
 
 class EMGApp(QMainWindow):
@@ -53,7 +54,8 @@ class EMGApp(QMainWindow):
         for key, text in [("raw", "Raw vs Filtered"),
                           ("rectified", "Rectified EMG"),
                            ("onset", "Onset Detection"),
-                           ("features", "Features")]:
+                           ("time features", "Time Domain Features"),
+                           ("frequency features", "Frequency Domain Features")]:
             btn = QPushButton(text)
             btn.setEnabled(False)
             btn.clicked.connect(lambda checked, k=key: self._switch_view(k))
@@ -184,8 +186,10 @@ class EMGApp(QMainWindow):
             self._show_plot(rectified_emg(self.emg))
         elif view == "onset":
             self._show_plot(plot_onset_detection(self.emg))
-        elif view == "features":
-            self._show_plot(plot_features(self.emg, self.features_df))
+        elif view == "time features":
+            self._show_plot(plot_time_domain(self.emg, self.features_df))
+        elif view == "frequency features":
+            self._show_plot(plot_frequency_domain(self.emg, self.features_df))
 
     def _show_plot(self, fig,fixed_height=None):
         self.current_fig = fig
