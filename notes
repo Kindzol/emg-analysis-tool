@@ -1,0 +1,74 @@
+Design and implementation of a tool for identifying characteristic parameters of the EMG signal
+
+To-do list:
+
+- cala analiza parametrow
+
+- dodac ze jest taki algorytm ktory bedzie dzialac dla danego kodu nazwy pliku : EP_2807_MADC_p(nr usera}_cos tam_EMG_type"
+
+-zaoisywanie do csv wynikow zapisuja sie wyniki dla usera z roznych files into one
+
+
+
+notes:
+1) bandpass 20–450 Hz
+https://www.sciencedirect.com/science/article/abs/pii/S0021929010000631 - to super
+https://www.mdpi.com/2076-3417/14/13/5784
+https://eeglab.org/tutorials/misc/EEGLAB_and_EMG_data.html
+
+2) notch filter - 50 Hz
+https://www.mdpi.com/2076-3417/14/13/5784
+https://pubmed.ncbi.nlm.nih.gov/15320462/
+
+3) rms
+    rectangular window
+https://pmc.ncbi.nlm.nih.gov/articles/PMC12061093/
+
+    rolling window
+https://www.sciencedirect.com/science/article/pii/S1746809424013818
+
+    window size 200 ms
+https://www.mdpi.com/2076-3417/7/10/1050
+
+4) empirical rule
+https://resources.nu.edu/statsresources/empiricalrule
+
+5) IQR
+https://ceur-ws.org/Vol-2135/SEIM_2018_paper_5.pdf
+
+6) threshold
+My approach is based on a similar methodology. In the article, the threshold is a percentage of the mean RMS
+of the entire signal (25%, 35%, or 45% of the mean RMS).
+
+Autorzy napisali, że użyli trzech poziomów progowych: 25%, 35% i 45% średniej wartości RMS EMG
+(25%, 35% and 45% of the mean RMS EMG value). Czyli matematycznie:
+
+threshold = 0.25 × mean RMS,
+threshold = 0.35 × mean RMS,
+threshold = 0.45 × mean RMS
+
+Następnie sprawdzali, który próg najlepiej wykrywa momenty aktywacji mięśnia (bursts) podczas rosnącego obciążenia na rowerze.
+Wniosek był taki, że nie ma jednego uniwersalnego progu — odpowiedni procent zależy od badanego mięśnia i intensywności wysiłku.
+
+to juz nie tak:
+#I used:
+#Bierze wszystkie wartości RMS z całego nagrania
+#Sortuje je i znajduje medianę (wartość w środku – 50. percentyl)
+#Mnoży przez K=0.5 żeby dostać próg
+
+I used K=0.75
+
+https://www.researchgate.net/publication/258035963_Determination_of_an_Optimal_Threshold_Value_for_Muscle_Activity_Detection_in_EMG_Analysis
+https://pmc.ncbi.nlm.nih.gov/articles/PMC3761824/#sec1-2
+
+7) pattern regex
+https://docs.python.org/3/library/re.html
+
+8) gui- PyQt6
+https://www.riverbankcomputing.com/static/Docs/PyQt6/
+
+9) frequency domain parameters:
+https://pmc.ncbi.nlm.nih.gov/articles/PMC4424476/#abstract1
+https://iopscience.iop.org/article/10.1088/1757-899X/705/1/012010/meta
+    fourier:
+    https://iopscience.iop.org/article/10.1088/1757-899X/705/1/012010/meta
