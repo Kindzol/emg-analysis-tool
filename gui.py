@@ -10,15 +10,20 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from config import STATISTICS, VIEW_NAMES
 from pattern_parser import pattern_parser
 from processing import process_file
-from plots import plot_raw_vs_filtered_interactive, plot_onset_detection, rectified_emg, plot_time_domain, \
-    plot_frequency_domain, plot_raw_vs_filtered
+from plots import (
+    plot_raw_vs_filtered_interactive, plot_raw_vs_filtered,
+    rectified_emg_interactive, rectified_emg,
+    plot_onset_detection_interactive, plot_onset_detection,
+    plot_time_domain_interactive, plot_time_domain,
+    plot_frequency_domain_interactive, plot_frequency_domain
+)
 
 
 class EMGApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("EMG Analysis Tool")
-        self.setMinimumSize(1100, 800)
+        self.setMinimumSize(1100, 700)
         self.emg = None
         self.features_df = None
         self.nav_buttons = {}
@@ -54,9 +59,9 @@ class EMGApp(QMainWindow):
         vg = QVBoxLayout(views_group)
         for key, text in [("raw", "Raw vs Filtered"),
                           ("rectified", "Rectified EMG"),
-                           ("onset", "Onset Detection"),
-                           ("time features", "Time Domain Features"),
-                           ("frequency features", "Frequency Domain Features")]:
+                          ("onset", "Onset Detection"),
+                          ("time features", "Time Domain Features"),
+                          ("frequency features", "Frequency Domain Features")]:
             btn = QPushButton(text)
             btn.setEnabled(False)
             btn.clicked.connect(lambda checked, k=key: self._switch_view(k))
@@ -65,9 +70,6 @@ class EMGApp(QMainWindow):
 
         left.addWidget(views_group)
 
-
-
-
         self.stats_group = QGroupBox("Statistics")
         self.stats_layout = QVBoxLayout(self.stats_group)
         self.stats_layout.addWidget(QLabel("load a file to see statistics"))
@@ -75,7 +77,6 @@ class EMGApp(QMainWindow):
 
         left.addStretch()
         root_layout.addLayout(left, stretch=0)
-
 
 
         right = QVBoxLayout()
@@ -88,7 +89,6 @@ class EMGApp(QMainWindow):
         self.plot_inner.setContentsMargins(0, 0, 0, 0)
         self.scroll.setWidget(self.plot_container)
 
-
         plot_toolbar = QHBoxLayout()
         plot_toolbar.addStretch()
         self.save_btn = QPushButton("Save plot...")
@@ -98,7 +98,6 @@ class EMGApp(QMainWindow):
         right.addLayout(plot_toolbar)
 
         right.addWidget(self.scroll, stretch=1)
-
 
         log_group = QGroupBox("Log")
         lg = QVBoxLayout(log_group)
@@ -110,8 +109,6 @@ class EMGApp(QMainWindow):
         right.addWidget(log_group)
 
         root_layout.addLayout(right, stretch=1)
-
-
 
     def _update_stats(self, view):
         while self.stats_layout.count():
@@ -184,18 +181,35 @@ class EMGApp(QMainWindow):
         if view == "raw":
             self._show_interactive(
                 plot_raw_vs_filtered_interactive(self.emg),
-                plot_raw_vs_filtered(self.emg)
+                plot_raw_vs_filtered(self.emg),
+                min_height=500
             )
         elif view == "rectified":
-            self._show_plot(rectified_emg(self.emg))
+            self._show_interactive(
+                rectified_emg_interactive(self.emg),
+                rectified_emg(self.emg),
+                min_height=500
+            )
         elif view == "onset":
-            self._show_plot(plot_onset_detection(self.emg))
+            self._show_interactive(
+                plot_onset_detection_interactive(self.emg),
+                plot_onset_detection(self.emg),
+                min_height=500
+            )
         elif view == "time features":
-            self._show_plot(plot_time_domain(self.emg, self.features_df))
+            self._show_interactive(
+                plot_time_domain_interactive(self.emg, self.features_df),
+                plot_time_domain(self.emg, self.features_df),
+                min_height=900
+            )
         elif view == "frequency features":
-            self._show_plot(plot_frequency_domain(self.emg, self.features_df))
+            self._show_interactive(
+                plot_frequency_domain_interactive(self.emg, self.features_df),
+                plot_frequency_domain(self.emg, self.features_df),
+                min_height=500
+            )
 
-    def _show_plot(self, fig,fixed_height=None):
+    def _show_plot(self, fig, fixed_height=None):
         self.current_fig = fig
         while self.plot_inner.count():
             item = self.plot_inner.takeAt(0)
@@ -246,7 +260,7 @@ class EMGApp(QMainWindow):
         except Exception as e:
             self._log(f"error saving: {e}")
 
-    def _show_interactive(self, widget, fig):
+    def _show_interactive(self, widget, fig, min_height=500):
         while self.plot_inner.count():
             item = self.plot_inner.takeAt(0)
             if item.widget():
@@ -259,7 +273,7 @@ class EMGApp(QMainWindow):
 
         self.scroll.setWidgetResizable(True)
         self.plot_container.setMinimumSize(0, 0)
-        widget.setMinimumHeight(500)
+        widget.setMinimumHeight(min_height)
         self.plot_inner.addWidget(widget)
 
 def run():

@@ -1,3 +1,4 @@
+import numpy as np
 import matplotlib.pyplot as plt
 import pyqtgraph as pg
 
@@ -18,7 +19,27 @@ plt.rcParams.update({
     "axes.spines.right": True,
 })
 
-# raw vs filtered
+def _add_active_regions(plot_item, samples, active_trimmed):
+    diff = np.diff(np.pad(active_trimmed.astype(int), (1, 1), 'constant'))
+    starts = np.where(diff == 1)[0]
+    ends = np.where(diff == -1)[0]
+
+    for s, e in zip(starts, ends):
+        if s < len(samples) and e <= len(samples):
+            x_start = samples[s]
+            x_end = samples[min(e - 1, len(samples) - 1)]
+            region = pg.LinearRegionItem(
+                values=[x_start, x_end],
+                orientation=pg.LinearRegionItem.Vertical,
+                brush=pg.mkBrush(255, 0, 0, 50),
+                pen=pg.mkPen(color=(255, 0, 0, 100), width=0.5),
+                movable=False
+            )
+            plot_item.addItem(region)
+
+
+# Raw vs Filtered
+
 def plot_raw_vs_filtered_interactive(emg):
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("raw vs filtered")
@@ -27,12 +48,12 @@ def plot_raw_vs_filtered_interactive(emg):
     raw = emg["emg value"].values
     filtered = emg["emg filtered"].values
 
-    p1 = win.addPlot(row=0, col=0, title="raw EMG signal")
+    p1 = win.addPlot(row=0, col=0, title="Raw EMG signal")
     p1.setLabel('left', 'amplitude', units='mV')
     p1.setLabel('bottom', 'sample number')
     p1.plot(samples, raw, pen=pg.mkPen(color='b', width=0.8))
 
-    p2 = win.addPlot(row=1, col=0, title="filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
+    p2 = win.addPlot(row=1, col=0, title="Filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
     p2.setLabel('left', 'amplitude', units='mV')
     p2.setLabel('bottom', 'sample number')
     p2.plot(samples, filtered, pen=pg.mkPen(color='r', width=0.8))
@@ -44,20 +65,92 @@ def plot_raw_vs_filtered(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
     axes[0].plot(emg["sample"], emg["emg value"], linewidth=0.5, color="blue")
-    axes[0].set_title("raw EMG signal")
+    axes[0].set_title("Raw EMG signal")
     axes[0].set_ylabel("amplitude [mV]")
     axes[0].set_xlabel("sample number")
     axes[0].tick_params(labelbottom=True)
 
     axes[1].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red")
-    axes[1].set_title("filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
+    axes[1].set_title("Filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
     axes[1].set_ylabel("amplitude [mV]")
     axes[1].set_xlabel("sample number")
 
     plt.tight_layout()
     return fig
 
-# onset detection
+# Rectified EMG
+
+def rectified_emg_interactive(emg):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("rectified EMG")
+
+    samples = emg["sample"].values
+    filtered = emg["emg filtered"].values
+    rectified = emg["emg rectified"].values
+
+    p1 = win.addPlot(row=0, col=0, title="Filtered EMG signal")
+    p1.setLabel('left', 'amplitude', units='mV')
+    p1.setLabel('bottom', 'sample number')
+    p1.plot(samples, filtered, pen=pg.mkPen(color='r', width=0.8))
+
+    p2 = win.addPlot(row=1, col=0, title="Rectified EMG signal")
+    p2.setLabel('left', 'amplitude', units='mV')
+    p2.setLabel('bottom', 'sample number')
+    p2.plot(samples, rectified, pen=pg.mkPen(color='darkred', width=0.8))
+
+    p2.setXLink(p1)
+    return win
+
+
+def rectified_emg(emg):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
+
+    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].set_title("Filtered EMG signal")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].legend(fontsize=9)
+    axes[0].tick_params(labelbottom=True)
+
+    axes[1].plot(emg["sample"], emg["emg rectified"], linewidth=0.5, color="darkred", label="rectified EMG")
+    axes[1].set_title("Rectified EMG signal")
+    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_xlabel("sample number")
+    axes[1].legend(fontsize=9)
+
+    plt.tight_layout()
+    return fig
+
+# Onset Detection
+
+def plot_onset_detection_interactive(emg):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("onset detection")
+
+    samples = emg["sample"].values
+    filtered = emg["emg filtered"].values
+    rms = emg["emg rms"].values
+    threshold = emg["threshold"].iloc[0]
+
+    p1 = win.addPlot(row=0, col=0, title="EMG signal with detected onsets")
+    p1.setLabel('left', 'amplitude', units='mV')
+    p1.setLabel('bottom', 'sample number')
+    p1.plot(samples, filtered, pen=pg.mkPen(color='r', width=0.8), name="filtered EMG")
+
+    if "active trimmed" in emg.columns:
+        _add_active_regions(p1, samples, emg["active trimmed"].values)
+
+    p2 = win.addPlot(row=1, col=0, title="RMS envelope and threshold")
+    p2.setLabel('left', 'amplitude', units='mV')
+    p2.setLabel('bottom', 'sample number')
+    p2.plot(samples, rms, pen=pg.mkPen(color='b', width=1.0), name="RMS envelope")
+
+    thresh_line = pg.InfiniteLine(pos=threshold, angle=0, pen=pg.mkPen(color='r', width=1, style=pg.QtCore.Qt.PenStyle.DashLine))
+    p2.addItem(thresh_line)
+
+    p2.setXLink(p1)
+    return win
+
 
 def plot_onset_detection(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
@@ -81,7 +174,47 @@ def plot_onset_detection(emg):
     plt.tight_layout()
     return fig
 
-# parameters- time
+# Time Domain
+
+def plot_time_domain_interactive(emg, features_df):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("Time domain parameters")
+
+    samples = emg["sample"].values
+    filtered = emg["emg filtered"].values
+
+    p0 = win.addPlot(row=0, col=0, title="EMG signal with detected onsets")
+    p0.setLabel('left', 'amplitude', units='mV')
+    p0.setLabel('bottom', 'sample number')
+    p0.plot(samples, filtered, pen=pg.mkPen(color='r', width=0.8))
+
+    if "active trimmed" in emg.columns:
+        _add_active_regions(p0, samples, emg["active trimmed"].values)
+
+    features_to_plot = ["RMS", "MAV", "ZCR", "WL"]
+    colors = ['#ff8c00', 'g', '#800080', '#4169e1']
+    ylabels = ["mV", "mV", "crossings/sample", "mV"]
+
+    cid = features_df["contraction id"].values
+    feature_plots = []
+
+    for i, (feature, color, ylabel) in enumerate(zip(features_to_plot, colors, ylabels)):
+        p = win.addPlot(row=i + 1, col=0, title=f"{feature} per contraction")
+        p.setLabel('left', ylabel)
+        p.setLabel('bottom', 'contraction id')
+        p.plot(cid, features_df[feature].values, pen=pg.mkPen(color=color, width=1.5), symbol='o', symbolSize=6, symbolBrush=color)
+        p.showGrid(x=True, y=True, alpha=0.4)
+        feature_plots.append(p)
+
+    # link the x-axis of all feature plots to the first one
+    for p in feature_plots[1:]:
+        p.setXLink(feature_plots[0])
+
+    win.ci.layout.setRowStretchFactor(0, 2)
+
+    return win
+
+
 def plot_time_domain(emg, features_df):
     fig, axes = plt.subplots(5, 1, figsize=(10, 11))
 
@@ -113,7 +246,43 @@ def plot_time_domain(emg, features_df):
     plt.tight_layout()
     return fig
 
-# parameters- frequency
+
+# Frequency Domain
+
+def plot_frequency_domain_interactive(emg, features_df):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("Frequency domain parameters")
+
+    samples = emg["sample"].values
+    filtered = emg["emg filtered"].values
+
+    p0 = win.addPlot(row=0, col=0, title="EMG signal with detected onsets")
+    p0.setLabel('left', 'amplitude', units='mV')
+    p0.setLabel('bottom', 'sample number')
+    p0.plot(samples, filtered, pen=pg.mkPen(color='r', width=0.8))
+
+    if "active trimmed" in emg.columns:
+        _add_active_regions(p0, samples, emg["active trimmed"].values)
+
+    cid = features_df["contraction id"].values
+
+    p1 = win.addPlot(row=1, col=0, title="MNF per contraction")
+    p1.setLabel('left', 'MNF', units='Hz')
+    p1.setLabel('bottom', 'contraction id')
+    p1.plot(cid, features_df["MNF"].values, pen=pg.mkPen(color='#dc143c', width=1.5), symbol='o', symbolSize=6, symbolBrush='#dc143c')
+    p1.showGrid(x=True, y=True, alpha=0.4)
+
+    p2 = win.addPlot(row=2, col=0, title="MDF per contraction")
+    p2.setLabel('left', 'MDF', units='Hz')
+    p2.setLabel('bottom', 'contraction id')
+    p2.plot(cid, features_df["MDF"].values, pen=pg.mkPen(color='#008080', width=1.5), symbol='o', symbolSize=6, symbolBrush='#008080')
+    p2.showGrid(x=True, y=True, alpha=0.4)
+
+    p2.setXLink(p1)
+
+    win.ci.layout.setRowStretchFactor(0, 2)
+
+    return win
 
 def plot_frequency_domain(emg, features_df):
     fig, axes = plt.subplots(3, 1, figsize=(10, 7))
@@ -142,16 +311,3 @@ def plot_frequency_domain(emg, features_df):
     fig.suptitle("Frequency domain parameters", fontsize=14)
     plt.tight_layout()
     return fig
-
-# rectified
-
-def rectified_emg(emg):
-    fig, ax = plt.subplots(figsize=(10, 3))
-    ax.plot(emg["sample"], emg["emg rectified"], linewidth=0.5, color="red", label="rectified EMG")
-    ax.set_title("Rectified EMG signal")
-    ax.set_ylabel("amplitude [mV]")
-    ax.set_xlabel("sample number")
-    ax.legend(fontsize=9)
-    plt.tight_layout()
-    return fig
-    
