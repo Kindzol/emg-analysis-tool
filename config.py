@@ -34,7 +34,7 @@ STATISTICS = {
 
 VIEW_NAMES = {
     "raw": "raw_vs_filtered",
-    "rectified": "rectified_emg",
+    "rectified": "rectified",
     "onset": "onset_detection",
     "time features": "time_domain",
     "frequency features": "frequency_domain",

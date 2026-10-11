@@ -163,7 +163,7 @@ class EMGApp(QMainWindow):
             info = pattern_parser(path)
             self.file_label.setText(info["filename"])
             self.file_label.setText(
-                f"Patient: {info['patient']} "
+                f"Patient: {info['participant']} "
                 f"\nLimb: {info['limb']}  "
                 f"\nSignal type: {info['signal_type']}  "
                 f"\nType of exercise: {info['exercise']}"
@@ -238,7 +238,7 @@ class EMGApp(QMainWindow):
             view_str = VIEW_NAMES.get(self.current_view, self.current_view)
 
             default_name = (
-                f"{info['patient']}_"
+                f"{info['participant']}_"
                 f"{info['limb']}_"
                 f"{info['signal_type']}_"
                 f"{info['exercise']}_"

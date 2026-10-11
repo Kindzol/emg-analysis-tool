@@ -67,7 +67,15 @@ https://docs.python.org/3/library/re.html
 8) gui- PyQt6
 https://www.riverbankcomputing.com/static/Docs/PyQt6/
 
-9) frequency domain parameters:
+9) time domain parameters:
+zcr:
+https://link.springer.com/article/10.1007/BF02441600
+https://www.mdpi.com/1424-8220/25/13/4004
+
+mav, rms, wl:
+https://www.mdpi.com/2079-9292/15/3/590
+
+10) frequency domain parameters:
 https://pmc.ncbi.nlm.nih.gov/articles/PMC4424476/#abstract1
 https://iopscience.iop.org/article/10.1088/1757-899X/705/1/012010/meta
     fourier:

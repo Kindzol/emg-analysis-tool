@@ -7,23 +7,26 @@ def pattern_parser(filepath):
     name = filepath.split('/')[-1].replace('.csv', '')
     parts = name.split('_')
 
+    # patient initials
+    participant = parts[0]
+
 
     # ^-start of string
     # p - matches p letter
     # \d+ - one or more digits
     # $-end of string
-    patient = next((p for p in parts if re.match(r"^p\d+$", p)), "unknown")
-
-    exercise = parts[-1]
+    session = next((p for p in parts if re.match(r"^p\d+$", p)), "unknown")
 
     limb_meaning = {"kl": "left_limb", "kp": "right_limb"}
     limb = next((limb_meaning[p] for p in parts if p in limb_meaning), "unknown")
 
     signal_type = "EMG" if "EMG" in parts else "unknown"
+    exercise = parts[-1]
 
     return {
         "filename": name,
-        "patient": patient,
+        "participant": participant,
+        "session": session,
         "limb": limb,
         "signal_type": signal_type,
         "exercise": exercise,
