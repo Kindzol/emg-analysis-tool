@@ -31,7 +31,9 @@ def pattern_parser(filepath):
         "przysiadypo": "squat series performed after training",
         "trening": "30-minute interval training session",
         "odmowa": "continuous contraction until failure (1–2 min)",
-        "rower": "cycling on a stationary bike"
+        "rower": "training session on a cycle ergometer",
+        "wiosla": "training session on an ergometer",
+        "bieznia": "training session on a treadmill"
     }
 
     # handle parts like "trening1" or "rower4" (key + trailing number)
