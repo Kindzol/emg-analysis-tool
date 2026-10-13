@@ -21,7 +21,42 @@ def pattern_parser(filepath):
     limb = next((limb_meaning[p] for p in parts if p in limb_meaning), "unknown")
 
     signal_type = "EMG" if "EMG" in parts else "unknown"
-    exercise = parts[-1]
+
+    exercise_meaning = {
+        "izo": "isometric contractions",
+        "kon": "concentric contractions",
+        "kon3kg": "concentric contractions with 3 kg load",
+        "kon5kg": "concentric contractions with 5 kg load",
+        "przysiadyprzed": "squat series performed before training",
+        "przysiadypo": "squat series performed after training",
+        "trening": "30-minute interval training session",
+        "odmowa": "continuous contraction until failure (1–2 min)",
+        "rower": "cycling on a stationary bike"
+    }
+
+    # handle parts like "trening1" or "rower4" (key + trailing number)
+    exercise = "unknown"
+    exercise_key = None
+    exercise_variant = None
+    for p in parts:
+        if p in exercise_meaning:
+            exercise = exercise_meaning[p]
+            exercise_key = p
+            break
+        # check for a known key followed by digits, e.g. trening1, rower4
+        for key in exercise_meaning:
+            if p.startswith(key):
+                suffix = p[len(key):]
+                if suffix.isdigit() and suffix != "":
+                    exercise = exercise_meaning[key]
+                    exercise_key = key
+                    try:
+                        exercise_variant = int(suffix)
+                    except ValueError:
+                        exercise_variant = None
+                    break
+        if exercise_key:
+            break
 
     return {
         "filename": name,
@@ -30,5 +65,7 @@ def pattern_parser(filepath):
         "limb": limb,
         "signal_type": signal_type,
         "exercise": exercise,
+        "exercise_key": exercise_key,
+        "exercise_variant": exercise_variant,
     }
 

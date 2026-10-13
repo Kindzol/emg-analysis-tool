@@ -70,6 +70,8 @@ https://www.riverbankcomputing.com/static/Docs/PyQt6/
 9) time domain parameters:
 zcr:
 https://link.springer.com/article/10.1007/BF02441600
+
+ZCR, MAV, RMS:
 https://www.mdpi.com/1424-8220/25/13/4004
 
 mav, rms, wl:
@@ -80,3 +82,9 @@ https://pmc.ncbi.nlm.nih.gov/articles/PMC4424476/#abstract1
 https://iopscience.iop.org/article/10.1088/1757-899X/705/1/012010/meta
     fourier:
     https://iopscience.iop.org/article/10.1088/1757-899X/705/1/012010/meta
+
+    fourier formula:
+    https://www.researchgate.net/publication/387948844_Fourier_Transform
+
+11) all parameters and formulas in frequency-domain parameters:
+https://www.researchgate.net/publication/269104978_The_Usefulness_of_Mean_and_Median_Frequencies_in_Electromyography_Analysis
