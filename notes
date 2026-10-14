@@ -1,15 +1,5 @@
 Design and implementation of a tool for identifying characteristic parameters of the EMG signal
 
-To-do list:
-
-- cala analiza parametrow
-
-- dodac ze jest taki algorytm ktory bedzie dzialac dla danego kodu nazwy pliku : EP_2807_MADC_p(nr usera}_cos tam_EMG_type"
-
--zaoisywanie do csv wynikow zapisuja sie wyniki dla usera z roznych files into one
-
-
-
 notes:
 1) bandpass 20–450 Hz
 https://www.sciencedirect.com/science/article/abs/pii/S0021929010000631 - to super

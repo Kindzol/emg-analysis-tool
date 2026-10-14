@@ -2,7 +2,7 @@ import io
 import sys
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
-    QLabel, QTextEdit, QScrollArea, QGroupBox
+    QLabel, QTextEdit, QScrollArea, QGroupBox, QStackedWidget
 )
 from PyQt6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
@@ -27,20 +27,30 @@ class EMGApp(QMainWindow):
         self.emg = None
         self.features_df = None
         self.nav_buttons = {}
-        self._build_ui()
         self.current_fig = None
         self.current_view = None
         self.parsed_info = None
 
-    def _build_ui(self):
+        self.stack = QStackedWidget()
+        self.setCentralWidget(self.stack)
+
+        self.start_page = self._build_start_page()
+        self.single_page = self._build_single_page()
+        self.compare_page = self._placeholder_page("Compare two files - coming in the next step")
+        self.fatigue_page = self._placeholder_page("Fatigue over time - coming in the next step")
+        for page in (self.start_page, self.single_page, self.compare_page, self.fatigue_page):
+            self.stack.addWidget(page)
+        self.stack.setCurrentWidget(self.start_page)
+
+    def _build_single_page(self):
         root = QWidget()
-        self.setCentralWidget(root)
         root_layout = QHBoxLayout(root)
         root_layout.setContentsMargins(8, 8, 8, 8)
         root_layout.setSpacing(6)
 
         left = QVBoxLayout()
         left.setSpacing(6)
+        left.addWidget(self._back_button())
 
         file_group = QGroupBox("File")
         fg = QVBoxLayout(file_group)
@@ -109,6 +119,7 @@ class EMGApp(QMainWindow):
         right.addWidget(log_group)
 
         root_layout.addLayout(right, stretch=1)
+        return root
 
     def _update_stats(self, view):
         while self.stats_layout.count():
@@ -275,6 +286,50 @@ class EMGApp(QMainWindow):
         self.plot_container.setMinimumSize(0, 0)
         widget.setMinimumHeight(min_height)
         self.plot_inner.addWidget(widget)
+
+    def _back_button(self):
+        btn = QPushButton("← Back to start")
+        btn.clicked.connect(lambda: self.stack.setCurrentWidget(self.start_page))
+        return btn
+
+    def _placeholder_page(self, text):
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        top = QHBoxLayout()
+        top.addWidget(self._back_button())
+        top.addStretch()
+        lay.addLayout(top)
+        label = QLabel(text)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lay.addWidget(label, stretch=1)
+        return page
+
+    def _build_start_page(self):
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.addStretch()
+
+        title = QLabel("EMG Analysis Tool")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setStyleSheet("font-size: 22px; font-weight: bold;")
+        lay.addWidget(title)
+
+        row = QHBoxLayout()
+        row.addStretch()
+        modes = [
+            ("Single file\nsignal, onset detection, parameters", "single_page"),
+            ("Compare two files\nbefore/after, with/without load", "compare_page"),
+            ("Fatigue over time\ntypes of training, failure", "fatigue_page"),
+        ]
+        for text, attr in modes:
+            btn = QPushButton(text)
+            btn.setMinimumSize(240, 120)
+            btn.clicked.connect(lambda checked, a=attr: self.stack.setCurrentWidget(getattr(self, a)))
+            row.addWidget(btn)
+        row.addStretch()
+        lay.addLayout(row)
+        lay.addStretch()
+        return page
 
 def run():
     app = QApplication(sys.argv)
