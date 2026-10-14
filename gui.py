@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 
+from QSS_style import STYLE
 from config import STATISTICS, VIEW_NAMES
 from pattern_parser import pattern_parser
 from processing import process_file
@@ -45,11 +46,11 @@ class EMGApp(QMainWindow):
     def _build_single_page(self):
         root = QWidget()
         root_layout = QHBoxLayout(root)
-        root_layout.setContentsMargins(8, 8, 8, 8)
-        root_layout.setSpacing(6)
+        root_layout.setContentsMargins(12, 12, 12, 12)
+        root_layout.setSpacing(12)
 
         left = QVBoxLayout()
-        left.setSpacing(6)
+        left.setSpacing(10)
         left.addWidget(self._back_button())
 
         file_group = QGroupBox("File")
@@ -61,9 +62,6 @@ class EMGApp(QMainWindow):
         fg.addWidget(load_btn)
         fg.addWidget(self.file_label)
         left.addWidget(file_group)
-
-
-
 
         views_group = QGroupBox("Views")
         vg = QVBoxLayout(views_group)
@@ -90,7 +88,7 @@ class EMGApp(QMainWindow):
 
 
         right = QVBoxLayout()
-        right.setSpacing(6)
+        right.setSpacing(10)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(False)
@@ -114,7 +112,6 @@ class EMGApp(QMainWindow):
         self.log = QTextEdit()
         self.log.setReadOnly(True)
         self.log.setFixedHeight(80)
-        self.log.setFont(self.log.font())
         lg.addWidget(self.log)
         right.addWidget(log_group)
 
@@ -143,7 +140,7 @@ class EMGApp(QMainWindow):
                 value = "—"
             row = QHBoxLayout()
             row.addWidget(QLabel(f"{label}:"))
-            val_lbl = QLabel(value)
+            val_lbl = QLabel(str(value))
             val_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
             row.addWidget(val_lbl)
             self.stats_layout.addLayout(row)
@@ -172,7 +169,6 @@ class EMGApp(QMainWindow):
             self._log("done.")
 
             info = pattern_parser(path)
-            self.file_label.setText(info["filename"])
             self.file_label.setText(
                 f"Patient: {info['participant']} "
                 f"\nLimb: {info['limb']}  "
@@ -180,7 +176,7 @@ class EMGApp(QMainWindow):
                 f"\nType of exercise: {info['exercise']}"
 
             )
-            self.parsed_info = pattern_parser(path)
+            self.parsed_info = info
             for btn in self.nav_buttons.values():
                 btn.setEnabled(True)
         except Exception as e:
@@ -254,7 +250,6 @@ class EMGApp(QMainWindow):
                 f"{info['signal_type']}_"
                 f"{info['exercise']}_"
                 f"{view_str}"
-
             )
         else:
             default_name = "emg_plot"
@@ -289,6 +284,7 @@ class EMGApp(QMainWindow):
 
     def _back_button(self):
         btn = QPushButton("← Back to start")
+        btn.setObjectName("BackButton")
         btn.clicked.connect(lambda: self.stack.setCurrentWidget(self.start_page))
         return btn
 
@@ -310,20 +306,21 @@ class EMGApp(QMainWindow):
         lay.addStretch()
 
         title = QLabel("EMG Analysis Tool")
+        title.setObjectName("MainTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 22px; font-weight: bold;")
         lay.addWidget(title)
 
         row = QHBoxLayout()
         row.addStretch()
         modes = [
-            ("Single file\nsignal, onset detection, parameters", "single_page"),
+            ("Single file\nsignal, onset, parameters", "single_page"),
             ("Compare two files\nbefore/after, with/without load", "compare_page"),
             ("Fatigue over time\ntypes of training, failure", "fatigue_page"),
         ]
         for text, attr in modes:
             btn = QPushButton(text)
-            btn.setMinimumSize(240, 120)
+            btn.setProperty("class", "mode-card")
+            btn.setMinimumSize(260, 130)
             btn.clicked.connect(lambda checked, a=attr: self.stack.setCurrentWidget(getattr(self, a)))
             row.addWidget(btn)
         row.addStretch()
@@ -334,6 +331,7 @@ class EMGApp(QMainWindow):
 def run():
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
+    app.setStyleSheet(STYLE)
     window = EMGApp()
     window.show()
     sys.exit(app.exec())
