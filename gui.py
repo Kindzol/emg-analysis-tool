@@ -244,11 +244,17 @@ class EMGApp(QMainWindow):
 
             view_str = VIEW_NAMES.get(self.current_view, self.current_view)
 
+            limb_str = info.get('limb_key', info['limb'])
+            exercise_str = info.get('exercise_key', info['exercise'])
+
+            if info.get('exercise_variant') is not None:
+                exercise_str = f"{exercise_str}{info['exercise_variant']}"
+
             default_name = (
                 f"{info['participant']}_"
-                f"{info['limb']}_"
+                f"{limb_str}_"
                 f"{info['signal_type']}_"
-                f"{info['exercise']}_"
+                f"{exercise_str}_"
                 f"{view_str}"
             )
         else:

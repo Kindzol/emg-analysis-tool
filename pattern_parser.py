@@ -17,8 +17,9 @@ def pattern_parser(filepath):
     # $-end of string
     session = next((p for p in parts if re.match(r"^p\d+$", p)), "unknown")
 
-    limb_meaning = {"kl": "left_limb", "kp": "right_limb"}
-    limb = next((limb_meaning[p] for p in parts if p in limb_meaning), "unknown")
+    limb_meaning = {"kl": "left", "kp": "right"}
+    limb_key = next((p for p in parts if p in limb_meaning), "unknown")
+    limb = limb_meaning.get(limb_key, "unknown")
 
     signal_type = "EMG" if "EMG" in parts else "unknown"
 
@@ -65,6 +66,7 @@ def pattern_parser(filepath):
         "participant": participant,
         "session": session,
         "limb": limb,
+        "limb_key": limb_key,
         "signal_type": signal_type,
         "exercise": exercise,
         "exercise_key": exercise_key,
