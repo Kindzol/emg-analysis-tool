@@ -2,13 +2,13 @@ import io
 import sys
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
-    QLabel, QTextEdit, QScrollArea, QGroupBox, QStackedWidget
+    QLabel, QTextEdit, QScrollArea, QGroupBox, QStackedWidget, QFormLayout, QSpinBox, QDoubleSpinBox
 )
 from PyQt6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 
 from QSS_style import STYLE
-from config import STATISTICS, VIEW_NAMES
+from config import STATISTICS, VIEW_NAMES, K
 from pattern_parser import pattern_parser
 from processing import process_file
 from plots import (
@@ -31,6 +31,7 @@ class EMGApp(QMainWindow):
         self.current_fig = None
         self.current_view = None
         self.parsed_info = None
+        self.current_filepath = None
 
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
@@ -53,6 +54,7 @@ class EMGApp(QMainWindow):
         left.setSpacing(10)
         left.addWidget(self._back_button())
 
+        # Group: File
         file_group = QGroupBox("File")
         fg = QVBoxLayout(file_group)
         load_btn = QPushButton("Load CSV...")
@@ -63,6 +65,7 @@ class EMGApp(QMainWindow):
         fg.addWidget(self.file_label)
         left.addWidget(file_group)
 
+        # Group: Views
         views_group = QGroupBox("Views")
         vg = QVBoxLayout(views_group)
         for key, text in [("raw", "Raw vs Filtered"),
@@ -78,6 +81,43 @@ class EMGApp(QMainWindow):
 
         left.addWidget(views_group)
 
+        # Group: Onset Parameters
+        onset_params_group = QGroupBox("Onset Parameters")
+        op_layout = QFormLayout(onset_params_group)
+
+        self.k_spin = QDoubleSpinBox()
+        self.k_spin.setRange(0.1, 2.5)
+        self.k_spin.setSingleStep(0.05)
+        self.k_spin.setValue(K)
+        self.k_spin.setEnabled(False)
+        self.k_spin.valueChanged.connect(self._reprocess_current_file)
+        op_layout.addRow("Threshold K:", self.k_spin)
+
+        self.min_dur_spin = QSpinBox()
+        self.min_dur_spin.setRange(20, 1000)
+        self.min_dur_spin.setSingleStep(10)
+        self.min_dur_spin.setValue(150)
+        self.min_dur_spin.setEnabled(False)
+        self.min_dur_spin.valueChanged.connect(self._reprocess_current_file)
+        op_layout.addRow("Min duration (ms):", self.min_dur_spin)
+
+        self.min_gap_spin = QSpinBox()
+        self.min_gap_spin.setRange(0, 1000)
+        self.min_gap_spin.setSingleStep(10)
+        self.min_gap_spin.setValue(100)
+        self.min_gap_spin.setEnabled(False)
+        self.min_gap_spin.valueChanged.connect(self._reprocess_current_file)
+        op_layout.addRow("Merge gap (ms):", self.min_gap_spin)
+
+        # Reset
+        self.reset_params_btn = QPushButton("Reset defaults")
+        self.reset_params_btn.setEnabled(False)
+        self.reset_params_btn.clicked.connect(self._reset_onset_params)
+        op_layout.addRow(self.reset_params_btn)
+
+        left.addWidget(onset_params_group)
+
+        # Group: Statistics
         self.stats_group = QGroupBox("Statistics")
         self.stats_layout = QVBoxLayout(self.stats_group)
         self.stats_layout.addWidget(QLabel("load a file to see statistics"))
@@ -85,7 +125,6 @@ class EMGApp(QMainWindow):
 
         left.addStretch()
         root_layout.addLayout(left, stretch=0)
-
 
         right = QVBoxLayout()
         right.setSpacing(10)
@@ -145,8 +184,6 @@ class EMGApp(QMainWindow):
             row.addWidget(val_lbl)
             self.stats_layout.addLayout(row)
 
-
-
     def _log(self, text):
         self.log.append(text)
         self.log.verticalScrollBar().setValue(
@@ -157,13 +194,38 @@ class EMGApp(QMainWindow):
         if not path:
             return
 
+        self.current_filepath = path
         name = path.split("/")[-1]
-        self.file_label.setText(name)
         self._log(f"loading: {path}")
         self.save_btn.setEnabled(True)
 
+        self.k_spin.setEnabled(True)
+        self.min_dur_spin.setEnabled(True)
+        self.min_gap_spin.setEnabled(True)
+        self.reset_params_btn.setEnabled(True)
+
+        self.k_spin.blockSignals(True)
+        self.min_dur_spin.blockSignals(True)
+        self.min_gap_spin.blockSignals(True)
+
+        self.k_spin.setValue(K)
+        self.min_dur_spin.setValue(150)
+        if "przysiad" in path.lower():
+            self.min_gap_spin.setValue(300)
+        else:
+            self.min_gap_spin.setValue(100)
+
+        self.k_spin.blockSignals(False)
+        self.min_dur_spin.blockSignals(False)
+        self.min_gap_spin.blockSignals(False)
+
         try:
-            self.emg, contractions, self.features_df, removed = process_file(path)
+            self.emg, contractions, self.features_df, removed = process_file(
+                path,
+                k=self.k_spin.value(),
+                min_duration=self.min_dur_spin.value(),
+                min_gap_ms=self.min_gap_spin.value()
+            )
             self._log(f"detected {len(contractions)} contractions")
             self._log(f"removed {removed} rows of padding, {len(self.emg)} rows remaining")
             self._log("done.")
@@ -174,13 +236,65 @@ class EMGApp(QMainWindow):
                 f"\nLimb: {info['limb']}  "
                 f"\nSignal type: {info['signal_type']}  "
                 f"\nType of exercise: {info['exercise']}"
-
             )
             self.parsed_info = info
+
             for btn in self.nav_buttons.values():
                 btn.setEnabled(True)
+
+            if self.current_view is None:
+                self._switch_view("raw")
+            else:
+                self._switch_view(self.current_view)
+
         except Exception as e:
             self._log(f"error: {e}")
+
+    def _reprocess_current_file(self):
+        if not self.current_filepath:
+            return
+
+        k_val = self.k_spin.value()
+        dur_val = self.min_dur_spin.value()
+        gap_val = self.min_gap_spin.value()
+
+        try:
+            self.emg, contractions, self.features_df, _ = process_file(
+                self.current_filepath,
+                k=k_val,
+                min_duration=dur_val,
+                min_gap_ms=gap_val
+            )
+            self._log(
+                f"reprocessed: K={k_val:.2f}, min_dur={dur_val}ms, gap={gap_val}ms -> detected {len(contractions)} contractions")
+
+            if self.current_view:
+                self._switch_view(self.current_view)
+        except Exception as e:
+            self._log(f"error reprocessing: {e}")
+
+    # reset to deafault values
+    def _reset_onset_params(self):
+        if not self.current_filepath:
+            return
+
+        self.k_spin.blockSignals(True)
+        self.min_dur_spin.blockSignals(True)
+        self.min_gap_spin.blockSignals(True)
+
+        self.k_spin.setValue(K)
+        self.min_dur_spin.setValue(150)
+
+        if "przysiad" in self.current_filepath.lower():
+            self.min_gap_spin.setValue(300)
+        else:
+            self.min_gap_spin.setValue(100)
+
+        self.k_spin.blockSignals(False)
+        self.min_dur_spin.blockSignals(False)
+        self.min_gap_spin.blockSignals(False)
+
+        self._reprocess_current_file()
 
     def _switch_view(self, view):
         self.current_view = view

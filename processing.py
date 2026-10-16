@@ -51,20 +51,38 @@ def apply_filters(emg):
     return emg
 
 
+def merge_close_events(active_mask, min_gap_ms=100, fs=FS):
+    if min_gap_ms <= 0:
+        return active_mask
 
-# onset detection- rms-based
+    min_gap_samples = int(min_gap_ms * fs / 1000)
+    diff = np.diff(np.pad(active_mask.astype(int), (1, 1), 'constant'))
+    starts = np.where(diff == 1)[0]
+    ends = np.where(diff == -1)[0]
 
-def onset_detection(emg):
+    merged_mask = active_mask.copy()
 
+    for i in range(len(starts) - 1):
+        gap = starts[i + 1] - ends[i]
+        if gap < min_gap_samples:
+            merged_mask[ends[i]:starts[i + 1]] = 1
+
+    return merged_mask
+
+
+# onset detection - rms-based
+def onset_detection(emg, k=K, min_gap_ms=100):
     window = int(WINDOW_MS * FS / 1000)# number of samples in the window
 
     rms = (emg["emg rectified"].pow(2) .rolling(window=window, center=True).mean().apply(np.sqrt))
     emg["emg rms"] = rms
 
-    #threshold = np.percentile(rms.dropna(), 50) * K # threshold based on the median of rms of entire signal
-    threshold = rms.dropna().mean() * K
+    threshold = rms.dropna().mean() * k
     emg["threshold"] = threshold
-    emg["active"] = (rms > threshold).astype(int)
+
+    raw_active = (rms > threshold).astype(int).values
+    merged_active = merge_close_events(raw_active, min_gap_ms=min_gap_ms, fs=FS)
+    emg["active"] = merged_active
     return emg
 
 
@@ -86,7 +104,12 @@ def get_contractions(emg, min_duration=150, trim_percent=TRIM_PERCENT):
                 trim = int(duration * trim_percent)
                 contractions.append(emg.iloc[start + trim: i - trim].copy())
 
-    # marking active regions but already trimmed at the beginning and at the end
+    if in_contraction:
+        duration = len(active) - start
+        if duration >= min_duration:
+            trim = int(duration * trim_percent)
+            contractions.append(emg.iloc[start + trim: len(active) - trim].copy())
+
     emg["active trimmed"] = 0
     for contraction in contractions:
         emg.loc[contraction.index, "active trimmed"] = 1
@@ -141,12 +164,12 @@ def frequency_domain_features(contraction_df, fs=FS):
     }
 
 
-def process_file(filepath):
+def process_file(filepath, k=K, min_duration=150, min_gap_ms=100):
     emg, removed = load_csv(filepath)
 
     emg = apply_filters(emg)
-    emg = onset_detection(emg)
-    emg, contractions = get_contractions(emg)
+    emg = onset_detection(emg, k=k, min_gap_ms=min_gap_ms)
+    emg, contractions = get_contractions(emg, min_duration=min_duration)
 
     features_list = []
     for i, contraction in enumerate(contractions):
