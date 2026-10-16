@@ -10,24 +10,26 @@ STATISTICS = {
         ("max amplitude", lambda e, f: f"{e['emg value'].abs().max():.3f} mV"),
     ],
     "rectified": [
-            ("samples",      lambda e, f: f"{len(e):,}"),
-            ("duration",     lambda e, f: f"{len(e)/1000:.1f} s"),
-            ("max rectified", lambda e, f: f"{e['emg rectified'].abs().max():.3f} mV"),
-        ],
+        ("samples", lambda e, f: f"{len(e):,}"),
+        ("duration", lambda e, f: f"{len(e)/1000:.1f} s"),
+        ("max rectified", lambda e, f: f"{e['emg rectified'].abs().max():.3f} mV"),
+    ],
     "onset": [
         ("contractions", lambda e, f: str(len(f))),
         ("threshold", lambda e, f: f"{e['threshold'].iloc[0]:.4f} mV"),
-        ("avg duration", lambda e, f: f"{f['duration samples'].mean():.0f} smp" if len(f) else "—"),
+        ("avg duration", lambda e, f: f"{f['duration samples'].mean():.0f} samples" if len(f) else "—"),
     ],
     "time features": [
         ("contractions", lambda e, f: str(len(f))),
         ("avg RMS", lambda e, f: f"{f['RMS'].mean():.4f} mV" if len(f) else "—"),
         ("avg MAV", lambda e, f: f"{f['MAV'].mean():.4f} mV" if len(f) else "—"),
+        ("avg ZCR", lambda e, f: f"{f['ZCR'].mean():.4f}" if len(f) else "—"),
+        ("avg WL", lambda e, f: f"{f['WL'].mean():.4f} mV" if len(f) else "—"),
     ],
     "frequency features": [
         ("contractions", lambda e, f: str(len(f))),
-        ("avg MNF",      lambda e, f: f"{f['MNF'].mean():.1f} Hz" if len(f) else "—"),
-        ("avg MDF",      lambda e, f: f"{f['MDF'].mean():.1f} Hz" if len(f) else "—"),
+        ("avg MNF", lambda e, f: f"{f['MNF'].mean():.1f} Hz" if len(f) else "—"),
+        ("avg MDF", lambda e, f: f"{f['MDF'].mean():.1f} Hz" if len(f) else "—"),
     ],
 }
 
