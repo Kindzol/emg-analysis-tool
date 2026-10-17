@@ -10,13 +10,13 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from QSS_style import STYLE
 from config import STATISTICS, VIEW_NAMES, K
 from pattern_parser import pattern_parser
-from processing import process_file
+from processing import process_file, ensemble_averaging
 from plots import (
     plot_raw_vs_filtered_interactive, plot_raw_vs_filtered,
     rectified_emg_interactive, rectified_emg,
     plot_onset_detection_interactive, plot_onset_detection,
     plot_time_domain_interactive, plot_time_domain,
-    plot_frequency_domain_interactive, plot_frequency_domain
+    plot_frequency_domain_interactive, plot_frequency_domain, plot_compare_signals_and_ensemble_averaging_interactive
 )
 
 
@@ -38,7 +38,7 @@ class EMGApp(QMainWindow):
 
         self.start_page = self._build_start_page()
         self.single_page = self._build_single_page()
-        self.compare_page = self._placeholder_page("Compare two files - coming in the next step")
+        self.compare_page = self._build_compare_page()
         self.fatigue_page = self._placeholder_page("Fatigue over time - coming in the next step")
         for page in (self.start_page, self.single_page, self.compare_page, self.fatigue_page):
             self.stack.addWidget(page)
@@ -156,6 +156,116 @@ class EMGApp(QMainWindow):
 
         root_layout.addLayout(right, stretch=1)
         return root
+
+    def _build_compare_page(self):
+        page = QWidget()
+        root_layout = QHBoxLayout(page)
+        root_layout.setContentsMargins(12, 12, 12, 12)
+        root_layout.setSpacing(12)
+
+        # Left panel
+        left = QVBoxLayout()
+        left.setSpacing(10)
+        left.addWidget(self._back_button())
+
+        # Files selection group
+        files_group = QGroupBox("Compare Files")
+        fg = QVBoxLayout(files_group)
+
+        load_a_btn = QPushButton("Load File A (Blue)...")
+        load_a_btn.clicked.connect(lambda: self._load_compare_file("A"))
+        self.file_a_label = QLabel("A: no file loaded")
+        self.file_a_label.setWordWrap(True)
+
+        load_b_btn = QPushButton("Load File B (Red)...")
+        load_b_btn.clicked.connect(lambda: self._load_compare_file("B"))
+        self.file_b_label = QLabel("B: no file loaded")
+        self.file_b_label.setWordWrap(True)
+
+        fg.addWidget(load_a_btn)
+        fg.addWidget(self.file_a_label)
+        fg.addWidget(load_b_btn)
+        fg.addWidget(self.file_b_label)
+        left.addWidget(files_group)
+
+        # Views group
+        comp_views_group = QGroupBox("Comparison Views")
+        cvg = QVBoxLayout(comp_views_group)
+        self.comp_nav_buttons = {}
+
+        for key, text in [("overlay_ensemble", "Overlay and Profile View")]:
+            btn = QPushButton(text)
+            btn.setEnabled(False)
+            btn.clicked.connect(lambda checked, k=key: self._switch_compare_view(k))
+            cvg.addWidget(btn)
+            self.comp_nav_buttons[key] = btn
+
+        left.addWidget(comp_views_group)
+        left.addStretch()
+        root_layout.addLayout(left, stretch=0)
+
+        # Right Panel
+        right = QVBoxLayout()
+        right.setSpacing(10)
+
+        self.comp_scroll = QScrollArea()
+        self.comp_scroll.setWidgetResizable(True)
+        self.comp_plot_container = QWidget()
+        self.comp_plot_inner = QVBoxLayout(self.comp_plot_container)
+        self.comp_scroll.setWidget(self.comp_plot_container)
+
+        right.addWidget(self.comp_scroll, stretch=1)
+        root_layout.addLayout(right, stretch=1)
+
+        self.emg_a = self.emg_b = None
+        self.contractions_a = self.contractions_b = None
+        self.features_a = self.features_b = None
+
+        return page
+
+    def _load_compare_file(self, target):
+        path, _ = QFileDialog.getOpenFileName(self, f"Open CSV for File {target}", "", "CSV files (*.csv)")
+        if not path:
+            return
+
+        name = path.split("/")[-1]
+        try:
+            emg, contractions, features_df, _ = process_file(path)
+            info = pattern_parser(path)
+
+            if target == "A":
+                self.emg_a = emg
+                self.contractions_a = contractions
+                self.features_a = features_df
+                self.file_a_label.setText(f"A: {info['participant']} - {info['exercise']}")
+            else:
+                self.emg_b = emg
+                self.contractions_b = contractions
+                self.features_b = features_df
+                self.file_b_label.setText(f"B: {info['participant']} - {info['exercise']}")
+
+            for btn in self.comp_nav_buttons.values():
+                btn.setEnabled(True)
+
+            self._switch_compare_view("overlay_ensemble")
+
+        except Exception as e:
+            self._log(f"Error loading compare file {target}: {e}")
+
+    def _switch_compare_view(self, view):
+        while self.comp_plot_inner.count():
+            item = self.comp_plot_inner.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        if view == "overlay_ensemble":
+            prof_a = ensemble_averaging(self.contractions_a) if self.contractions_a else None
+            prof_b = ensemble_averaging(self.contractions_b) if self.contractions_b else None
+
+            widget = plot_compare_signals_and_ensemble_averaging_interactive(self.emg_a, self.emg_b, prof_a, prof_b)
+            widget.setMinimumHeight(480)
+            self.comp_plot_inner.addWidget(widget)
+
 
     def _update_stats(self, view):
         while self.stats_layout.count():

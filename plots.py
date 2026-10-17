@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import pyqtgraph as pg
+from config import FS
 
 pg.setConfigOption('background', 'w')
 pg.setConfigOption('foreground', 'k')
@@ -320,3 +321,47 @@ def plot_frequency_domain(emg, features_df):
     fig.suptitle("Frequency domain parameters", fontsize=14)
     plt.tight_layout()
     return fig
+
+
+# second screen with comparing two files
+def plot_compare_signals_and_ensemble_averaging_interactive(emg_a, emg_b, profile_a, profile_b):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("RMS & Ensemble Averaging")
+
+    # RMS Overlay
+    p1 = win.addPlot(row=0, col=0, title="RMS Envelope Comparison (Time Domain)")
+    p1.setLabel('left', 'amplitude', units='V')
+    p1.setLabel('bottom', 'time', units='s')
+    p1.addLegend()
+    p1.showGrid(x=True, y=True, alpha=0.3)
+
+    if emg_a is not None and "emg rms" in emg_a.columns:
+        time_a = emg_a["sample"].values / FS
+        rms_a_v = emg_a["emg rms"].values / 1000.0
+        p1.plot(time_a, rms_a_v, pen=pg.mkPen(color='b', width=1.5), name="File A")
+
+    if emg_b is not None and "emg rms" in emg_b.columns:
+        time_b = emg_b["sample"].values / FS
+        rms_b_v = emg_b["emg rms"].values / 1000.0
+        p1.plot(time_b, rms_b_v, pen=pg.mkPen(color='r', width=1.5), name="File B")
+
+    # Ensemble Averaging
+    p2 = win.addPlot(row=1, col=0, title="Ensemble Averaged Profiles (Normalized 0-100%)")
+    p2.setLabel('left', 'amplitude', units='V')
+    p2.setLabel('bottom', 'contraction progress (%)')
+    p2.addLegend()
+    p2.showGrid(x=True, y=True, alpha=0.3)
+
+    if profile_a is not None:
+        x_a = profile_a["x_common"]
+        mean_a_v = profile_a["mean"] / 1000.0
+        p2.plot(x_a, mean_a_v, pen=pg.mkPen(color='b', width=2.5), name="File A (Mean Profile)")
+
+    if profile_b is not None:
+        x_b = profile_b["x_common"]
+        mean_b_v = profile_b["mean"] / 1000.0
+        p2.plot(x_b, mean_b_v, pen=pg.mkPen(color='r', width=2.5), name="File B (Mean Profile)")
+
+    win.ci.layout.setSpacing(10)
+
+    return win

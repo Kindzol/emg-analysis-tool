@@ -180,3 +180,38 @@ def process_file(filepath, k=K, min_duration=150, min_gap_ms=100):
 
     features_df = pd.DataFrame(features_list)
     return emg, contractions, features_df, removed
+
+
+def ensemble_averaging(contractions, num_points=100):
+    if not contractions:
+        return None
+
+    x_common = np.linspace(0, 100, num_points) # common scale from 0 to 100% of the contraction
+    all_signals = []
+
+    for contraction in contractions:
+        if "emg rms" not in contraction.columns or contraction["emg rms"].empty:
+            continue
+
+        y = contraction["emg rms"].values
+        x_orig = np.linspace(0, 100, len(y))
+
+        # interpolate the signal so every contraction has the same number of points
+        y_norm = np.interp(x_common, x_orig, y)
+        all_signals.append(y_norm)
+
+    if not all_signals:
+        return None
+
+    all_signals = np.array(all_signals)
+
+    # mean and std at each point of the contraction
+    mean_signal = np.mean(all_signals, axis=0)
+    std_signal = np.std(all_signals, axis=0)
+
+    return {
+        "x_common": x_common,
+        "mean": mean_signal,
+        "std": std_signal,
+        "all_signals": all_signals
+    }
