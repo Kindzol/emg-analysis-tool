@@ -33,6 +33,22 @@ STATISTICS = {
     ],
 }
 
+COMPARE_STATISTICS = [
+    ("Contractions A / B",
+     lambda prof_a, prof_b: f"{len(prof_a['all_signals'])} / {len(prof_b['all_signals'])}" if prof_a and prof_b else "—"),
+
+    ("Profile Peak RMS A / B",
+     lambda prof_a, prof_b: f"{prof_a['mean'].max() * 1000:.1f} / {prof_b['mean'].max() * 1000:.1f} µV" if prof_a and prof_b else "—"),
+
+    ("Profile Mean Env A / B",
+     lambda prof_a, prof_b: f"{prof_a['mean'].mean() * 1000:.1f} / {prof_b['mean'].mean() * 1000:.1f} µV" if prof_a and prof_b else "—"),
+
+    ("Profile Peak Progress",
+     lambda prof_a, prof_b: f"{prof_a['x_common'][prof_a['mean'].argmax()]:.0f}% / {prof_b['x_common'][prof_b['mean'].argmax()]:.0f}%" if prof_a and prof_b else "—"),
+
+    ("Profile Peak Change",
+     lambda prof_a, prof_b: f"{((prof_b['mean'].max() - prof_a['mean'].max()) / prof_a['mean'].max() * 100):+.1f}%" if prof_a and prof_b else "—"),
+]
 
 VIEW_NAMES = {
     "raw": "raw_vs_filtered",

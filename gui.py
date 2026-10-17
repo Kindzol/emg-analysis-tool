@@ -8,7 +8,7 @@ from PyQt6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 
 from QSS_style import STYLE
-from config import STATISTICS, VIEW_NAMES, K
+from config import STATISTICS, VIEW_NAMES, K, COMPARE_STATISTICS
 from pattern_parser import pattern_parser
 from processing import process_file, ensemble_averaging
 from plots import (
@@ -201,6 +201,11 @@ class EMGApp(QMainWindow):
             self.comp_nav_buttons[key] = btn
 
         left.addWidget(comp_views_group)
+
+        self.comp_stats_group = QGroupBox("Statistics (File A vs B)")
+        self.comp_stats_layout = QVBoxLayout(self.comp_stats_group)
+        self.comp_stats_layout.addWidget(QLabel("load both files to see statistics"))
+        left.addWidget(self.comp_stats_group)
         left.addStretch()
         root_layout.addLayout(left, stretch=0)
 
@@ -248,6 +253,7 @@ class EMGApp(QMainWindow):
                 btn.setEnabled(True)
 
             self._switch_compare_view("overlay_ensemble")
+            self._update_compare_stats()
 
         except Exception as e:
             self._log(f"Error loading compare file {target}: {e}")
@@ -293,6 +299,37 @@ class EMGApp(QMainWindow):
             val_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
             row.addWidget(val_lbl)
             self.stats_layout.addLayout(row)
+
+    def _update_compare_stats(self):
+        while self.comp_stats_layout.count():
+            item = self.comp_stats_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                while item.layout().count():
+                    sub = item.layout().takeAt(0)
+                    if sub.widget():
+                        sub.widget().deleteLater()
+
+        if not self.contractions_a or not self.contractions_b:
+            self.comp_stats_layout.addWidget(QLabel("load both files to see statistics"))
+            return
+
+        prof_a = ensemble_averaging(self.contractions_a)
+        prof_b = ensemble_averaging(self.contractions_b)
+
+        for label, fn in COMPARE_STATISTICS:
+            try:
+                val_str = fn(prof_a, prof_b)
+            except Exception:
+                val_str = "—"
+
+            row = QHBoxLayout()
+            row.addWidget(QLabel(f"{label}:"))
+            val_lbl = QLabel(val_str)
+            val_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+            row.addWidget(val_lbl)
+            self.comp_stats_layout.addLayout(row)
 
     def _log(self, text):
         self.log.append(text)
