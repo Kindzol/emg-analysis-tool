@@ -365,3 +365,28 @@ def plot_compare_signals_and_ensemble_averaging_interactive(emg_a, emg_b, profil
     win.ci.layout.setSpacing(10)
 
     return win
+
+
+def plot_compare_feature_trend_interactive(features_a, features_b, feature_name="RMS"):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle(f"Feature Trend ({feature_name})")
+
+    unit_str = "Hz" if feature_name in ["MNF", "MDF"] else ("mV" if feature_name in ["RMS", "MAV", "WL"] else "")
+
+    p = win.addPlot(title=f"Contraction-by-Contraction Trend: {feature_name}")
+    p.setLabel('left', feature_name, units=unit_str)
+    p.setLabel('bottom', 'contraction id')
+    p.addLegend()
+    p.showGrid(x=True, y=True, alpha=0.3)
+
+    if features_a is not None and not features_a.empty and feature_name in features_a.columns:
+        x_a = np.arange(1, len(features_a) + 1)
+        y_a = features_a[feature_name].values
+        p.plot(x_a, y_a, pen=pg.mkPen(color='b', width=2), symbol='o', symbolSize=6, symbolBrush='b', name="File A")
+
+    if features_b is not None and not features_b.empty and feature_name in features_b.columns:
+        x_b = np.arange(1, len(features_b) + 1)
+        y_b = features_b[feature_name].values
+        p.plot(x_b, y_b, pen=pg.mkPen(color='r', width=2), symbol='o', symbolSize=6, symbolBrush='r', name="File B")
+
+    return win

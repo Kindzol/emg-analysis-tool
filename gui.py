@@ -2,7 +2,7 @@ import io
 import sys
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
-    QLabel, QTextEdit, QScrollArea, QGroupBox, QStackedWidget, QFormLayout, QSpinBox, QDoubleSpinBox
+    QLabel, QTextEdit, QScrollArea, QGroupBox, QStackedWidget, QFormLayout, QSpinBox, QDoubleSpinBox, QComboBox
 )
 from PyQt6.QtCore import Qt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
@@ -16,8 +16,11 @@ from plots import (
     rectified_emg_interactive, rectified_emg,
     plot_onset_detection_interactive, plot_onset_detection,
     plot_time_domain_interactive, plot_time_domain,
-    plot_frequency_domain_interactive, plot_frequency_domain, plot_compare_signals_and_ensemble_averaging_interactive
+    plot_frequency_domain_interactive, plot_frequency_domain,
+    plot_compare_signals_and_ensemble_averaging_interactive,
+    plot_compare_feature_trend_interactive
 )
+from tables import create_feature_comparison_table
 
 
 class EMGApp(QMainWindow):
@@ -193,7 +196,8 @@ class EMGApp(QMainWindow):
         cvg = QVBoxLayout(comp_views_group)
         self.comp_nav_buttons = {}
 
-        for key, text in [("overlay_ensemble", "Overlay and Profile View")]:
+        for key, text in [("overlay_ensemble", "Overlay and Profile View"),
+                          ("feature_comparison", "Feature Comparison")]:
             btn = QPushButton(text)
             btn.setEnabled(False)
             btn.clicked.connect(lambda checked, k=key: self._switch_compare_view(k))
@@ -235,7 +239,9 @@ class EMGApp(QMainWindow):
 
         name = path.split("/")[-1]
         try:
-            emg, contractions, features_df, _ = process_file(path)
+            gap_val = 300 if "przysiad" in path.lower() else 100
+
+            emg, contractions, features_df, _ = process_file(path, min_gap_ms=gap_val)
             info = pattern_parser(path)
 
             if target == "A":
@@ -272,6 +278,39 @@ class EMGApp(QMainWindow):
             widget.setMinimumHeight(480)
             self.comp_plot_inner.addWidget(widget)
 
+        elif view == "feature_comparison":
+            selector_layout = QHBoxLayout()
+            selector_layout.addWidget(QLabel("Select feature for trend chart:"))
+
+            self.feature_combo = QComboBox()
+            self.feature_combo.addItems(["RMS", "MAV", "ZCR", "WL", "MNF", "MDF"])
+            if hasattr(self, 'selected_feature'):
+                self.feature_combo.setCurrentText(self.selected_feature)
+
+            self.feature_combo.currentTextChanged.connect(self._on_feature_changed)
+            selector_layout.addWidget(self.feature_combo)
+            selector_layout.addStretch()
+
+            selector_widget = QWidget()
+            selector_widget.setLayout(selector_layout)
+            self.comp_plot_inner.addWidget(selector_widget)
+
+            curr_feat = self.feature_combo.currentText()
+            self.trend_widget = plot_compare_feature_trend_interactive(self.features_a, self.features_b, feature_name=curr_feat)
+            self.trend_widget.setMinimumHeight(350)
+            self.comp_plot_inner.addWidget(self.trend_widget)
+
+            table_widget = create_feature_comparison_table(self.features_a, self.features_b)
+            self.comp_plot_inner.addWidget(table_widget)
+
+    def _on_feature_changed(self, feature_name):
+        self.selected_feature = feature_name
+        new_trend = plot_compare_feature_trend_interactive(self.features_a, self.features_b, feature_name=feature_name)
+        new_trend.setMinimumHeight(350)
+
+        self.comp_plot_inner.replaceWidget(self.trend_widget, new_trend)
+        self.trend_widget.deleteLater()
+        self.trend_widget = new_trend
 
     def _update_stats(self, view):
         while self.stats_layout.count():
@@ -412,8 +451,7 @@ class EMGApp(QMainWindow):
                 min_duration=dur_val,
                 min_gap_ms=gap_val
             )
-            self._log(
-                f"reprocessed: K={k_val:.2f}, min_dur={dur_val}ms, gap={gap_val}ms -> detected {len(contractions)} contractions")
+            self._log(f"reprocessed: K={k_val:.2f}, min_dur={dur_val}ms, gap={gap_val}ms -> detected {len(contractions)} contractions")
 
             if self.current_view:
                 self._switch_view(self.current_view)
