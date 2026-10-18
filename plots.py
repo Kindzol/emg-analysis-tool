@@ -390,3 +390,38 @@ def plot_compare_feature_trend_interactive(features_a, features_b, feature_name=
         p.plot(x_b, y_b, pen=pg.mkPen(color='r', width=2), symbol='o', symbolSize=6, symbolBrush='r', name="File B")
 
     return win
+
+
+def plot_compare_onset_interactive(emg_a, emg_b):
+    win = pg.GraphicsLayoutWidget()
+    win.setWindowTitle("Onset Detection Comparison")
+
+    p1 = win.addPlot(row=0, col=0, title="File A: EMG Signal and Active Contractions")
+    p1.setLabel('left', 'amplitude', units='V')
+    p1.setLabel('bottom', 'sample id')
+    p1.showGrid(x=True, y=True, alpha=0.3)
+
+    if emg_a is not None and "emg filtered" in emg_a.columns:
+        samples_a = emg_a["sample"].values
+        filt_a = emg_a["emg filtered"].values / 1000.0
+        p1.plot(samples_a, filt_a, pen=pg.mkPen(color='b', width=0.8))
+
+        if "active trimmed" in emg_a.columns:
+            _add_active_regions(p1, samples_a, emg_a["active trimmed"].values)
+
+    p2 = win.addPlot(row=1, col=0, title="File B: EMG Signal and Active Contractions")
+    p2.setLabel('left', 'amplitude', units='V')
+    p2.setLabel('bottom', 'sample id')
+    p2.showGrid(x=True, y=True, alpha=0.3)
+
+    if emg_b is not None and "emg filtered" in emg_b.columns:
+        samples_b = emg_b["sample"].values
+        filt_b = emg_b["emg filtered"].values / 1000.0
+        p2.plot(samples_b, filt_b, pen=pg.mkPen(color='r', width=0.8))
+
+        if "active trimmed" in emg_b.columns:
+            _add_active_regions(p2, samples_b, emg_b["active trimmed"].values)
+
+    p2.setXLink(p1)
+    win.ci.layout.setSpacing(10)
+    return win
