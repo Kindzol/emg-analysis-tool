@@ -13,6 +13,7 @@ def create_feature_comparison_table(features_a, features_b):
     table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
     table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    table.verticalHeader().setVisible(False)
 
     for row, feature in enumerate(metrics):
         item_feat = QTableWidgetItem(feature)

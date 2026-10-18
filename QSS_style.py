@@ -95,6 +95,32 @@ QPushButton#BackButton:hover {
     text-decoration: underline;
 }
 
+
+/* Table styling */
+QTableWidget {
+    background-color: #FFFFFF;
+    border: 1px solid #9E0008;
+    border-radius: 6px;
+    gridline-color: #E0E0E0;
+    color: #1A1A1A;
+}
+
+QTableWidget::item:selected {
+    background-color: #F8E6E7;
+    color: #9E0008;
+    font-weight: bold;
+}
+
+QHeaderView::section:horizontal {
+    background-color: #F8F8F8;
+    color: #9E0008;
+    font-weight: bold;
+    border: none;
+    border-bottom: 1px solid #9E0008;
+    border-right: 1px solid #E0E0E0;
+    padding: 6px;
+}
+
 /* Console / log field */
 QTextEdit {
     background-color: #FFFFFF;
