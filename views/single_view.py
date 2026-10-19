@@ -1,0 +1,370 @@
+import io
+from PyQt6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
+    QLabel, QTextEdit, QScrollArea, QGroupBox, QFormLayout, QSpinBox, QDoubleSpinBox
+)
+from PyQt6.QtCore import Qt
+
+from config import STATISTICS, VIEW_NAMES, K
+from pattern_parser import pattern_parser
+from processing import process_file
+from plots import (
+    plot_raw_vs_filtered_interactive, plot_raw_vs_filtered,
+    rectified_emg_interactive, rectified_emg,
+    plot_onset_detection_interactive, plot_onset_detection,
+    plot_time_domain_interactive, plot_time_domain,
+    plot_frequency_domain_interactive, plot_frequency_domain
+)
+
+
+class SingleView(QWidget):
+    def __init__(self, main_window):
+        super().__init__()
+        self.main_window = main_window
+
+        self.emg = None
+        self.features_df = None
+        self.nav_buttons = {}
+        self.current_fig = None
+        self.current_view = None
+        self.parsed_info = None
+        self.current_filepath = None
+
+        self._init_ui()
+
+    def _init_ui(self):
+        root_layout = QHBoxLayout(self)
+        root_layout.setContentsMargins(12, 12, 12, 12)
+        root_layout.setSpacing(12)
+
+        left = QVBoxLayout()
+        left.setSpacing(10)
+
+        back_btn = QPushButton("← Back to start")
+        back_btn.setObjectName("BackButton")
+        back_btn.clicked.connect(lambda: self.main_window.switch_to_view("start_view"))
+        left.addWidget(back_btn)
+
+        # Group: File
+        file_group = QGroupBox("File")
+        fg = QVBoxLayout(file_group)
+        load_btn = QPushButton("Load CSV...")
+        load_btn.clicked.connect(self._load_file)
+        self.file_label = QLabel("no file loaded")
+        self.file_label.setWordWrap(True)
+        fg.addWidget(load_btn)
+        fg.addWidget(self.file_label)
+        left.addWidget(file_group)
+
+        # Group: Views
+        views_group = QGroupBox("Views")
+        vg = QVBoxLayout(views_group)
+        for key, text in [("raw", "Raw vs Filtered"),
+                          ("rectified", "Rectified EMG"),
+                          ("onset", "Onset Detection"),
+                          ("time features", "Time Domain Features"),
+                          ("frequency features", "Frequency Domain Features")]:
+            btn = QPushButton(text)
+            btn.setEnabled(False)
+            btn.clicked.connect(lambda checked, k=key: self._switch_view(k))
+            vg.addWidget(btn)
+            self.nav_buttons[key] = btn
+
+        left.addWidget(views_group)
+
+        # Group: Onset Parameters
+        onset_params_group = QGroupBox("Onset Parameters")
+        op_layout = QFormLayout(onset_params_group)
+
+        self.k_spin = QDoubleSpinBox()
+        self.k_spin.setRange(0.1, 2.5)
+        self.k_spin.setSingleStep(0.05)
+        self.k_spin.setValue(K)
+        self.k_spin.setEnabled(False)
+        self.k_spin.valueChanged.connect(self._reprocess_current_file)
+        op_layout.addRow("Threshold K:", self.k_spin)
+
+        self.min_dur_spin = QSpinBox()
+        self.min_dur_spin.setRange(20, 1000)
+        self.min_dur_spin.setSingleStep(10)
+        self.min_dur_spin.setValue(150)
+        self.min_dur_spin.setEnabled(False)
+        self.min_dur_spin.valueChanged.connect(self._reprocess_current_file)
+        op_layout.addRow("Min duration (ms):", self.min_dur_spin)
+
+        self.min_gap_spin = QSpinBox()
+        self.min_gap_spin.setRange(0, 1000)
+        self.min_gap_spin.setSingleStep(10)
+        self.min_gap_spin.setValue(100)
+        self.min_gap_spin.setEnabled(False)
+        self.min_gap_spin.valueChanged.connect(self._reprocess_current_file)
+        op_layout.addRow("Merge gap (ms):", self.min_gap_spin)
+
+        # Reset
+        self.reset_params_btn = QPushButton("Reset defaults")
+        self.reset_params_btn.setEnabled(False)
+        self.reset_params_btn.clicked.connect(self._reset_onset_params)
+        op_layout.addRow(self.reset_params_btn)
+
+        left.addWidget(onset_params_group)
+
+        # Group: Statistics
+        self.stats_group = QGroupBox("Statistics")
+        self.stats_layout = QVBoxLayout(self.stats_group)
+        self.stats_layout.addWidget(QLabel("load a file to see statistics"))
+        left.addWidget(self.stats_group)
+
+        left.addStretch()
+        root_layout.addLayout(left, stretch=0)
+
+        right = QVBoxLayout()
+        right.setSpacing(10)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(False)
+        self.plot_container = QWidget()
+        self.plot_inner = QVBoxLayout(self.plot_container)
+        self.plot_inner.setContentsMargins(0, 0, 0, 0)
+        self.scroll.setWidget(self.plot_container)
+
+        plot_toolbar = QHBoxLayout()
+        plot_toolbar.addStretch()
+        self.save_btn = QPushButton("Save plot...")
+        self.save_btn.setEnabled(False)
+        self.save_btn.clicked.connect(self._save_plot)
+        plot_toolbar.addWidget(self.save_btn)
+        right.addLayout(plot_toolbar)
+
+        right.addWidget(self.scroll, stretch=1)
+
+        log_group = QGroupBox("Log")
+        lg = QVBoxLayout(log_group)
+        self.log = QTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setFixedHeight(80)
+        lg.addWidget(self.log)
+        right.addWidget(log_group)
+
+        root_layout.addLayout(right, stretch=1)
+
+    def _log(self, text):
+        self.log.append(text)
+        self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
+
+    def _load_file(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Open CSV", "", "CSV files (*.csv)")
+        if not path:
+            return
+
+        self.current_filepath = path
+        self._log(f"loading: {path}")
+        self.save_btn.setEnabled(True)
+
+        self.k_spin.setEnabled(True)
+        self.min_dur_spin.setEnabled(True)
+        self.min_gap_spin.setEnabled(True)
+        self.reset_params_btn.setEnabled(True)
+
+        self.k_spin.blockSignals(True)
+        self.min_dur_spin.blockSignals(True)
+        self.min_gap_spin.blockSignals(True)
+
+        self.k_spin.setValue(K)
+        self.min_dur_spin.setValue(150)
+        if "przysiad" in path.lower():
+            self.min_gap_spin.setValue(300)
+        else:
+            self.min_gap_spin.setValue(100)
+
+        self.k_spin.blockSignals(False)
+        self.min_dur_spin.blockSignals(False)
+        self.min_gap_spin.blockSignals(False)
+
+        try:
+            self.emg, contractions, self.features_df, removed = process_file(
+                path,
+                k=self.k_spin.value(),
+                min_duration=self.min_dur_spin.value(),
+                min_gap_ms=self.min_gap_spin.value()
+            )
+            self._log(f"detected {len(contractions)} contractions")
+            self._log(f"removed {removed} rows of padding, {len(self.emg)} rows remaining")
+            self._log("done.")
+
+            info = pattern_parser(path)
+            self.file_label.setText(
+                f"Patient: {info['participant']} "
+                f"\nLimb: {info['limb']}  "
+                f"\nSignal type: {info['signal_type']}  "
+                f"\nType of exercise: {info['exercise']}"
+            )
+            self.parsed_info = info
+
+            for btn in self.nav_buttons.values():
+                btn.setEnabled(True)
+
+            if self.current_view is None:
+                self._switch_view("raw")
+            else:
+                self._switch_view(self.current_view)
+
+        except Exception as e:
+            self._log(f"error: {e}")
+
+    def _reprocess_current_file(self):
+        if not self.current_filepath:
+            return
+
+        k_val = self.k_spin.value()
+        dur_val = self.min_dur_spin.value()
+        gap_val = self.min_gap_spin.value()
+
+        try:
+            self.emg, contractions, self.features_df, _ = process_file(
+                self.current_filepath,
+                k=k_val,
+                min_duration=dur_val,
+                min_gap_ms=gap_val
+            )
+            self._log(
+                f"reprocessed: K={k_val:.2f}, min_dur={dur_val}ms, gap={gap_val}ms -> detected {len(contractions)} contractions")
+
+            if self.current_view:
+                self._switch_view(self.current_view)
+        except Exception as e:
+            self._log(f"error reprocessing: {e}")
+
+    def _reset_onset_params(self):
+        if not self.current_filepath:
+            return
+
+        self.k_spin.blockSignals(True)
+        self.min_dur_spin.blockSignals(True)
+        self.min_gap_spin.blockSignals(True)
+
+        self.k_spin.setValue(K)
+        self.min_dur_spin.setValue(150)
+
+        if "przysiad" in self.current_filepath.lower():
+            self.min_gap_spin.setValue(300)
+        else:
+            self.min_gap_spin.setValue(100)
+
+        self.k_spin.blockSignals(False)
+        self.min_dur_spin.blockSignals(False)
+        self.min_gap_spin.blockSignals(False)
+
+        self._reprocess_current_file()
+
+    def _switch_view(self, view):
+        self.current_view = view
+        self._update_stats(view)
+        if view == "raw":
+            self._show_interactive(
+                plot_raw_vs_filtered_interactive(self.emg),
+                plot_raw_vs_filtered(self.emg),
+                min_height=500
+            )
+        elif view == "rectified":
+            self._show_interactive(
+                rectified_emg_interactive(self.emg),
+                rectified_emg(self.emg),
+                min_height=500
+            )
+        elif view == "onset":
+            self._show_interactive(
+                plot_onset_detection_interactive(self.emg),
+                plot_onset_detection(self.emg),
+                min_height=500
+            )
+        elif view == "time features":
+            self._show_interactive(
+                plot_time_domain_interactive(self.emg, self.features_df),
+                plot_time_domain(self.emg, self.features_df),
+                min_height=900
+            )
+        elif view == "frequency features":
+            self._show_interactive(
+                plot_frequency_domain_interactive(self.emg, self.features_df),
+                plot_frequency_domain(self.emg, self.features_df),
+                min_height=500
+            )
+
+    def _update_stats(self, view):
+        while self.stats_layout.count():
+            item = self.stats_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                while item.layout().count():
+                    sub = item.layout().takeAt(0)
+                    if sub.widget():
+                        sub.widget().deleteLater()
+
+        if self.emg is None or view not in STATISTICS:
+            self.stats_layout.addWidget(QLabel("load a file to see statistics"))
+            return
+
+        for label, fn in STATISTICS[view]:
+            try:
+                value = fn(self.emg, self.features_df)
+            except Exception:
+                value = "—"
+            row = QHBoxLayout()
+            row.addWidget(QLabel(f"{label}:"))
+            val_lbl = QLabel(str(value))
+            val_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+            row.addWidget(val_lbl)
+            self.stats_layout.addLayout(row)
+
+    def _show_interactive(self, widget, fig, min_height=500):
+        while self.plot_inner.count():
+            item = self.plot_inner.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        buf = io.BytesIO()
+        fig.savefig(buf, format='png', dpi=150, bbox_inches='tight')
+        self._fig_buffer = buf
+        self.current_fig = fig
+
+        self.scroll.setWidgetResizable(True)
+        self.plot_container.setMinimumSize(0, 0)
+        widget.setMinimumHeight(min_height)
+        self.plot_inner.addWidget(widget)
+
+    def _save_plot(self):
+        if self.current_fig is None:
+            return
+
+        if self.parsed_info and self.current_view:
+            info = self.parsed_info
+
+            view_str = VIEW_NAMES.get(self.current_view, self.current_view)
+            limb_str = info.get('limb_key', info['limb'])
+            exercise_str = info.get('exercise_key', info['exercise'])
+
+            if info.get('exercise_variant') is not None:
+                exercise_str = f"{exercise_str}{info['exercise_variant']}"
+
+            default_name = (
+                f"{info['participant']}_"
+                f"{limb_str}_"
+                f"{info['signal_type']}_"
+                f"{exercise_str}_"
+                f"{view_str}"
+            )
+        else:
+            default_name = "emg_plot"
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Save plot", default_name, "PNG (*.png);;PDF (*.pdf);;SVG (*.svg);;EPS (*.eps)"
+        )
+        if not path:
+            return
+
+        try:
+            self.current_fig.savefig(path, dpi=150, bbox_inches="tight")
+            self._log(f"saved: {path}")
+        except Exception as e:
+            self._log(f"error saving: {e}")

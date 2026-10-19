@@ -144,10 +144,10 @@ def plot_compare_signals_and_ensemble_averaging(emg_a, emg_b, profile_a, profile
 
     # Ensemble Averaging
     if profile_a is not None:
-        axes[1].plot(profile_a["x_common"], profile_a["mean"], color='#1f77b4', linewidth=2.0, label='File A (Mean Profile)')
+        axes[1].plot(profile_a["x_common"], profile_a["mean"], color='blue', linewidth=2.0, label='File A (Mean Profile)')
 
     if profile_b is not None:
-        axes[1].plot(profile_b["x_common"], profile_b["mean"], color='#d62728', linewidth=2.0, label='File B (Mean Profile)')
+        axes[1].plot(profile_b["x_common"], profile_b["mean"], color='red', linewidth=2.0, label='File B (Mean Profile)')
 
     axes[1].set_title("Ensemble Averaged Profiles (Normalized 0-100%)")
     axes[1].set_ylabel("amplitude [mV]")
