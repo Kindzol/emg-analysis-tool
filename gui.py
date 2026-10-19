@@ -19,7 +19,8 @@ from plots import (
     plot_time_domain_interactive, plot_time_domain,
     plot_frequency_domain_interactive, plot_frequency_domain,
     plot_compare_signals_and_ensemble_averaging_interactive,
-    plot_compare_feature_trend_interactive, plot_compare_onset_interactive
+    plot_compare_feature_trend_interactive, plot_compare_onset_interactive, plot_compare_feature_trend,
+    plot_compare_onset, plot_compare_signals_and_ensemble_averaging
 )
 from tables import create_feature_comparison_table
 
@@ -328,6 +329,15 @@ class EMGApp(QMainWindow):
         # Right Panel
         right = QVBoxLayout()
         right.setSpacing(10)
+        comp_plot_toolbar = QHBoxLayout()
+        comp_plot_toolbar.addStretch()
+
+        self.comp_save_btn = QPushButton("Save plot...")
+        self.comp_save_btn.setEnabled(False)
+        self.comp_save_btn.clicked.connect(self._save_compare_plot)
+        comp_plot_toolbar.addWidget(self.comp_save_btn)
+
+        right.addLayout(comp_plot_toolbar)
 
         self.comp_scroll = QScrollArea()
         self.comp_scroll.setWidgetResizable(True)
@@ -434,6 +444,7 @@ class EMGApp(QMainWindow):
 
     def _switch_compare_view(self, view):
         self.current_compare_view = view
+        self.comp_save_btn.setEnabled(True)
 
         while self.comp_plot_inner.count():
             item = self.comp_plot_inner.takeAt(0)
@@ -444,6 +455,7 @@ class EMGApp(QMainWindow):
             widget = plot_compare_onset_interactive(self.emg_a, self.emg_b)
             widget.setMinimumHeight(520)
             self.comp_plot_inner.addWidget(widget)
+            self.current_compare_fig = plot_compare_onset(self.emg_a, self.emg_b)
 
         elif view == "overlay_ensemble":
             prof_a = ensemble_averaging(self.contractions_a) if self.contractions_a else None
@@ -452,6 +464,8 @@ class EMGApp(QMainWindow):
             widget = plot_compare_signals_and_ensemble_averaging_interactive(self.emg_a, self.emg_b, prof_a, prof_b)
             widget.setMinimumHeight(480)
             self.comp_plot_inner.addWidget(widget)
+            self.current_compare_fig = plot_compare_signals_and_ensemble_averaging(self.emg_a, self.emg_b, prof_a, prof_b)
+
 
         elif view == "feature_comparison":
             selector_layout = QHBoxLayout()
@@ -459,7 +473,13 @@ class EMGApp(QMainWindow):
 
             self.feature_combo = QComboBox()
             self.feature_combo.addItems(["RMS", "MAV", "ZCR", "WL", "MNF", "MDF"])
-            if hasattr(self, 'selected_feature'):
+
+            if not hasattr(self, 'selected_feature') or not self.selected_feature:
+
+                self.selected_feature = self.feature_combo.currentText()
+
+            else:
+
                 self.feature_combo.setCurrentText(self.selected_feature)
 
             self.feature_combo.currentTextChanged.connect(self._on_feature_changed)
@@ -471,6 +491,8 @@ class EMGApp(QMainWindow):
             self.comp_plot_inner.addWidget(selector_widget)
 
             curr_feat = self.feature_combo.currentText()
+
+            self.selected_feature = curr_feat
             self.trend_widget = plot_compare_feature_trend_interactive(self.features_a, self.features_b, feature_name=curr_feat)
             self.trend_widget.setMinimumHeight(350)
             self.comp_plot_inner.addWidget(self.trend_widget)
@@ -478,14 +500,23 @@ class EMGApp(QMainWindow):
             table_widget = create_feature_comparison_table(self.features_a, self.features_b)
             self.comp_plot_inner.addWidget(table_widget)
 
+            self.current_compare_fig = plot_compare_feature_trend(self.features_a, self.features_b, feature_name=curr_feat)
+
     def _on_feature_changed(self, feature_name):
         self.selected_feature = feature_name
+
         new_trend = plot_compare_feature_trend_interactive(self.features_a, self.features_b, feature_name=feature_name)
         new_trend.setMinimumHeight(350)
 
         self.comp_plot_inner.replaceWidget(self.trend_widget, new_trend)
         self.trend_widget.deleteLater()
         self.trend_widget = new_trend
+
+        self.current_compare_fig = plot_compare_feature_trend(
+            self.features_a,
+            self.features_b,
+            feature_name=feature_name
+        )
 
     def _update_stats(self, view):
         while self.stats_layout.count():
@@ -632,7 +663,6 @@ class EMGApp(QMainWindow):
                 self._switch_view(self.current_view)
         except Exception as e:
             self._log(f"error reprocessing: {e}")
-
 
     def _reset_onset_params(self):
         if not self.current_filepath:
@@ -781,6 +811,55 @@ class EMGApp(QMainWindow):
             self._log(f"saved: {path}")
         except Exception as e:
             self._log(f"error saving: {e}")
+
+    def _save_compare_plot(self):
+        if not hasattr(self, 'current_compare_fig') or self.current_compare_fig is None:
+            return
+
+        if hasattr(self, 'path_a') and hasattr(self, 'path_b') and self.path_a and self.path_b:
+            try:
+                info_a = pattern_parser(self.path_a)
+                info_b = pattern_parser(self.path_b)
+
+                participant = info_a['participant']
+                limb_str = info_a.get('limb_key', info_a['limb'])
+                signal_type = info_a['signal_type']
+
+                ex_a = info_a.get('exercise_key', info_a['exercise'])
+                if info_a.get('exercise_variant') is not None:
+                    ex_a = f"{ex_a}{info_a['exercise_variant']}"
+
+                ex_b = info_b.get('exercise_key', info_b['exercise'])
+                if info_b.get('exercise_variant') is not None:
+                    ex_b = f"{ex_b}{info_b['exercise_variant']}"
+
+                view_key = getattr(self, 'current_compare_view', 'compare')
+                if hasattr(self, 'selected_feature') and view_key == "feature_comparison":
+                    view_key = f"{view_key}_{self.selected_feature}"
+
+                default_name = (
+                    f"{participant}_"
+                    f"{limb_str}_"
+                    f"{signal_type}_"
+                    f"{ex_a}_vs_{ex_b}_"
+                    f"{view_key}"
+                )
+            except Exception:
+                default_name = f"compare_{getattr(self, 'current_compare_view', 'plot')}"
+        else:
+            default_name = f"compare_{getattr(self, 'current_compare_view', 'plot')}"
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Save Compare Plot", default_name, "PNG (*.png);;PDF (*.pdf);;SVG (*.svg);;EPS (*.eps)"
+        )
+        if not path:
+            return
+
+        try:
+            self.current_compare_fig.savefig(path, dpi=150, bbox_inches="tight")
+            self._log(f"Saved comparison plot: {path}")
+        except Exception as e:
+            self._log(f"Error saving comparison plot: {e}")
 
     def _show_interactive(self, widget, fig, min_height=500):
         while self.plot_inner.count():

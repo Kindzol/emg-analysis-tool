@@ -367,6 +367,40 @@ def plot_compare_signals_and_ensemble_averaging_interactive(emg_a, emg_b, profil
     return win
 
 
+def plot_compare_signals_and_ensemble_averaging(emg_a, emg_b, profile_a, profile_b):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6))
+
+    # RMS Overlay
+    if emg_a is not None and "emg rms" in emg_a.columns:
+        time_a = emg_a["sample"].values / FS
+        axes[0].plot(time_a, emg_a["emg rms"], color='blue', linewidth=1.2, label='File A')
+
+    if emg_b is not None and "emg rms" in emg_b.columns:
+        time_b = emg_b["sample"].values / FS
+        axes[0].plot(time_b, emg_b["emg rms"], color='red', linewidth=1.2, label='File B')
+
+    axes[0].set_title("RMS Envelope Comparison (Time Domain)")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("time [s]")
+    axes[0].legend(loc="upper right")
+    axes[0].grid(True, linestyle="--", alpha=0.3)
+
+    # Ensemble Averaging
+    if profile_a is not None:
+        axes[1].plot(profile_a["x_common"], profile_a["mean"], color='#1f77b4', linewidth=2.0, label='File A (Mean Profile)')
+
+    if profile_b is not None:
+        axes[1].plot(profile_b["x_common"], profile_b["mean"], color='#d62728', linewidth=2.0, label='File B (Mean Profile)')
+
+    axes[1].set_title("Ensemble Averaged Profiles (Normalized 0-100%)")
+    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_xlabel("contraction progress (%)")
+    axes[1].legend(loc="upper right")
+    axes[1].grid(True, linestyle="--", alpha=0.3)
+
+    plt.tight_layout()
+    return fig
+
 def plot_compare_feature_trend_interactive(features_a, features_b, feature_name="RMS"):
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle(f"Feature Trend ({feature_name})")
@@ -391,6 +425,27 @@ def plot_compare_feature_trend_interactive(features_a, features_b, feature_name=
 
     return win
 
+def plot_compare_feature_trend(features_a, features_b, feature_name="RMS"):
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+
+    unit_str = " [Hz]" if feature_name in ["MNF", "MDF"] else (" [mV]" if feature_name in ["RMS", "MAV", "WL"] else "")
+
+    if features_a is not None and not features_a.empty and feature_name in features_a.columns:
+        x_a = np.arange(1, len(features_a) + 1)
+        ax.plot(x_a, features_a[feature_name].values, marker='o', linewidth=1.5, color='blue', label='File A')
+
+    if features_b is not None and not features_b.empty and feature_name in features_b.columns:
+        x_b = np.arange(1, len(features_b) + 1)
+        ax.plot(x_b, features_b[feature_name].values, marker='o', linewidth=1.5, color='red', label='File B')
+
+    ax.set_title(f"Contraction-by-Contraction Trend: {feature_name}")
+    ax.set_xlabel("contraction id")
+    ax.set_ylabel(f"{feature_name}{unit_str}")
+    ax.legend()
+    ax.grid(True, linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    return fig
 
 def plot_compare_onset_interactive(emg_a, emg_b):
     win = pg.GraphicsLayoutWidget()
@@ -425,3 +480,33 @@ def plot_compare_onset_interactive(emg_a, emg_b):
     p2.setXLink(p1)
     win.ci.layout.setSpacing(10)
     return win
+
+
+def plot_compare_onset(emg_a, emg_b):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+
+    # File A
+    if emg_a is not None and "emg filtered" in emg_a.columns:
+        axes[0].plot(emg_a["sample"], emg_a["emg filtered"], linewidth=0.5, color="blue", label="File A filtered")
+        if "active trimmed" in emg_a.columns:
+            axes[0].fill_between(emg_a["sample"], emg_a["emg filtered"].min(), emg_a["emg filtered"].max(),
+                                 where=emg_a["active trimmed"] == 1, alpha=0.2, color="red", label="File A active")
+        axes[0].set_title("File A: EMG Signal with Detected Onsets")
+        axes[0].set_ylabel("amplitude [mV]")
+        axes[0].legend(fontsize=8, loc="upper right")
+        axes[0].grid(True, linestyle="--", alpha=0.3)
+
+    # File B
+    if emg_b is not None and "emg filtered" in emg_b.columns:
+        axes[1].plot(emg_b["sample"], emg_b["emg filtered"], linewidth=0.5, color="red", label="File B filtered")
+        if "active trimmed" in emg_b.columns:
+            axes[1].fill_between(emg_b["sample"], emg_b["emg filtered"].min(), emg_b["emg filtered"].max(),
+                                 where=emg_b["active trimmed"] == 1, alpha=0.2, color="red", label="File B active")
+        axes[1].set_title("File B: EMG Signal with Detected Onsets")
+        axes[1].set_ylabel("amplitude [mV]")
+        axes[1].set_xlabel("sample number")
+        axes[1].legend(fontsize=8, loc="upper right")
+        axes[1].grid(True, linestyle="--", alpha=0.3)
+
+    plt.tight_layout()
+    return fig
