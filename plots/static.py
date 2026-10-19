@@ -1,0 +1,212 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from config import FS
+
+# single file
+
+def plot_raw_vs_filtered(emg):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
+
+    axes[0].plot(emg["sample"], emg["emg value"], linewidth=0.5, color="blue")
+    axes[0].set_title("Raw EMG signal")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].tick_params(labelbottom=True)
+
+    axes[1].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red")
+    axes[1].set_title("Filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
+    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_xlabel("sample number")
+
+    plt.tight_layout()
+    return fig
+
+def rectified_emg(emg):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
+
+    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].set_title("Filtered EMG signal")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].legend(fontsize=9)
+    axes[0].tick_params(labelbottom=True)
+
+    axes[1].plot(emg["sample"], emg["emg rectified"], linewidth=0.5, color="darkred", label="rectified EMG")
+    axes[1].set_title("Rectified EMG signal")
+    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_xlabel("sample number")
+    axes[1].legend(fontsize=9)
+
+    plt.tight_layout()
+    return fig
+
+def plot_onset_detection(emg):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
+
+    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].fill_between(emg["sample"], emg["emg filtered"].min(), emg["emg filtered"].max(),
+                         where=emg["active trimmed"] == 1, alpha=0.2, color="red", label="detected active")
+    axes[0].set_title("EMG signal with detected onsets")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].legend(fontsize=9)
+    axes[0].tick_params(labelbottom=True)
+
+    axes[1].plot(emg["sample"], emg["emg rms"], linewidth=1, color="blue", label="RMS envelope")
+    axes[1].axhline(y=emg["threshold"].iloc[0], color="red", linewidth=1, linestyle="--", label="threshold")
+    axes[1].set_title("RMS envelope and threshold")
+    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_xlabel("sample number")
+    axes[1].legend(fontsize=9)
+
+    plt.tight_layout()
+    return fig
+
+def plot_time_domain(emg, features_df):
+    fig, axes = plt.subplots(5, 1, figsize=(10, 11))
+
+    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].fill_between(emg["sample"],
+                         emg["emg filtered"].min(),
+                         emg["emg filtered"].max(),
+                         where=emg["active trimmed"] == 1,
+                         alpha=0.2, color="red", label="detected active")
+    axes[0].set_title("EMG signal with detected onsets")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].legend(fontsize=9)
+
+    features_to_plot = ["RMS", "MAV", "ZCR", "WL"]
+    colors = ["darkorange", "green", "purple", "royalblue"]
+    ylabels = ["amplitude [mV]", "amplitude [mV]", "rate [crossings/sample]", "amplitude [mV]"]
+
+    for i, (feature, color, ylabel) in enumerate(zip(features_to_plot, colors, ylabels)):
+        ax = axes[i + 1]
+        ax.plot(features_df["contraction id"], features_df[feature], marker="o", linewidth=1.5, markersize=5, color=color)
+        ax.set_title(f"{feature} per contraction")
+        ax.set_ylabel(ylabel)
+        ax.set_xlabel("contraction id")
+        ax.set_xticks(features_df["contraction id"])
+        ax.grid(True, linestyle="--", alpha=0.4)
+
+    fig.suptitle("Time domain parameters", fontsize=14)
+    plt.tight_layout()
+    return fig
+
+def plot_frequency_domain(emg, features_df):
+    fig, axes = plt.subplots(3, 1, figsize=(10, 7))
+
+    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].fill_between(emg["sample"],
+                         emg["emg filtered"].min(),
+                         emg["emg filtered"].max(),
+                         where=emg["active trimmed"] == 1,
+                         alpha=0.2, color="red", label="detected active")
+    axes[0].set_title("EMG signal with detected onsets")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("sample number")
+    axes[0].legend(fontsize=9)
+
+    for i, (feature, color) in enumerate([("MNF", "crimson"), ("MDF", "teal")]):
+        ax = axes[i + 1]
+        ax.plot(features_df["contraction id"], features_df[feature],
+                marker="o", linewidth=1.5, markersize=5, color=color)
+        ax.set_title(f"{feature} per contraction")
+        ax.set_ylabel("frequency [Hz]")
+        ax.set_xlabel("contraction id")
+        ax.set_xticks(features_df["contraction id"])
+        ax.grid(True, linestyle="--", alpha=0.4)
+
+    fig.suptitle("Frequency domain parameters", fontsize=14)
+    plt.tight_layout()
+    return fig
+
+
+# second screen
+
+def plot_compare_signals_and_ensemble_averaging(emg_a, emg_b, profile_a, profile_b):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6))
+
+    # RMS Overlay
+    if emg_a is not None and "emg rms" in emg_a.columns:
+        time_a = emg_a["sample"].values / FS
+        axes[0].plot(time_a, emg_a["emg rms"], color='blue', linewidth=1.2, label='File A')
+
+    if emg_b is not None and "emg rms" in emg_b.columns:
+        time_b = emg_b["sample"].values / FS
+        axes[0].plot(time_b, emg_b["emg rms"], color='red', linewidth=1.2, label='File B')
+
+    axes[0].set_title("RMS Envelope Comparison (Time Domain)")
+    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_xlabel("time [s]")
+    axes[0].legend(loc="upper right")
+    axes[0].grid(True, linestyle="--", alpha=0.3)
+
+    # Ensemble Averaging
+    if profile_a is not None:
+        axes[1].plot(profile_a["x_common"], profile_a["mean"], color='#1f77b4', linewidth=2.0, label='File A (Mean Profile)')
+
+    if profile_b is not None:
+        axes[1].plot(profile_b["x_common"], profile_b["mean"], color='#d62728', linewidth=2.0, label='File B (Mean Profile)')
+
+    axes[1].set_title("Ensemble Averaged Profiles (Normalized 0-100%)")
+    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_xlabel("contraction progress (%)")
+    axes[1].legend(loc="upper right")
+    axes[1].grid(True, linestyle="--", alpha=0.3)
+
+    plt.tight_layout()
+    return fig
+
+
+def plot_compare_feature_trend(features_a, features_b, feature_name="RMS"):
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+
+    unit_str = " [Hz]" if feature_name in ["MNF", "MDF"] else (" [mV]" if feature_name in ["RMS", "MAV", "WL"] else "")
+
+    if features_a is not None and not features_a.empty and feature_name in features_a.columns:
+        x_a = np.arange(1, len(features_a) + 1)
+        ax.plot(x_a, features_a[feature_name].values, marker='o', linewidth=1.5, color='blue', label='File A')
+
+    if features_b is not None and not features_b.empty and feature_name in features_b.columns:
+        x_b = np.arange(1, len(features_b) + 1)
+        ax.plot(x_b, features_b[feature_name].values, marker='o', linewidth=1.5, color='red', label='File B')
+
+    ax.set_title(f"Contraction-by-Contraction Trend: {feature_name}")
+    ax.set_xlabel("contraction id")
+    ax.set_ylabel(f"{feature_name}{unit_str}")
+    ax.legend()
+    ax.grid(True, linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    return fig
+
+
+def plot_compare_onset(emg_a, emg_b):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+
+    # File A
+    if emg_a is not None and "emg filtered" in emg_a.columns:
+        axes[0].plot(emg_a["sample"], emg_a["emg filtered"], linewidth=0.5, color="blue", label="File A filtered")
+        if "active trimmed" in emg_a.columns:
+            axes[0].fill_between(emg_a["sample"], emg_a["emg filtered"].min(), emg_a["emg filtered"].max(),
+                                 where=emg_a["active trimmed"] == 1, alpha=0.2, color="red", label="File A active")
+        axes[0].set_title("File A: EMG Signal with Detected Onsets")
+        axes[0].set_ylabel("amplitude [mV]")
+        axes[0].legend(fontsize=8, loc="upper right")
+        axes[0].grid(True, linestyle="--", alpha=0.3)
+
+    # File B
+    if emg_b is not None and "emg filtered" in emg_b.columns:
+        axes[1].plot(emg_b["sample"], emg_b["emg filtered"], linewidth=0.5, color="red", label="File B filtered")
+        if "active trimmed" in emg_b.columns:
+            axes[1].fill_between(emg_b["sample"], emg_b["emg filtered"].min(), emg_b["emg filtered"].max(),
+                                 where=emg_b["active trimmed"] == 1, alpha=0.2, color="red", label="File B active")
+        axes[1].set_title("File B: EMG Signal with Detected Onsets")
+        axes[1].set_ylabel("amplitude [mV]")
+        axes[1].set_xlabel("sample number")
+        axes[1].legend(fontsize=8, loc="upper right")
+        axes[1].grid(True, linestyle="--", alpha=0.3)
+
+    plt.tight_layout()
+    return fig
