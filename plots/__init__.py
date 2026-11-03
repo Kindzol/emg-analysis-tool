@@ -26,7 +26,8 @@ from .interactive import (
     plot_frequency_domain_interactive,
     plot_compare_onset_interactive,
     plot_compare_signals_and_ensemble_averaging_interactive,
-    plot_compare_feature_trend_interactive
+    plot_compare_feature_trend_interactive,
+    plot_fatigue_spectral_interactive
 )
 
 from .static import (
@@ -37,5 +38,6 @@ from .static import (
     plot_frequency_domain,
     plot_compare_onset,
     plot_compare_signals_and_ensemble_averaging,
-    plot_compare_feature_trend
+    plot_compare_feature_trend,
+    plot_fatigue_spectral
 )

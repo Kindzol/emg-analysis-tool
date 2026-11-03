@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.signal import butter, filtfilt, iirnotch
+from scipy.stats import linregress
 from config import FS, K, WINDOW_MS, TRIM_PERCENT
 
 
@@ -215,3 +216,44 @@ def ensemble_averaging(contractions, num_points=100):
         "std": std_signal,
         "all_signals": all_signals
     }
+
+
+# for fatigue analysis, we will compute the features in sliding windows over the entire signal, instead of per contraction.
+# This will allow us to see how the features change over time, and thus assess fatigue.
+# so we move a window of a given size (in seconds) over the entire signal, with a given step
+# przesuwamy sie o 500 probek czyli co 0.5 sekundy przy FS=1000, czyli 50% overlap
+
+def compute_sliding_window_fatigue(emg_df, window_sec=1.0, overlap=0.5, fs=FS):
+    if "emg filtered" in emg_df.columns:
+        signal_df = emg_df
+    else:
+        emg_df = apply_filters(emg_df)
+        signal_df = emg_df
+
+    win_samples = int(window_sec * fs)
+    step_samples = int(win_samples * (1 - overlap))
+
+    if step_samples < 1:
+        step_samples = 1
+
+    total_samples = len(signal_df)
+    results = []
+
+    for start in range(0, total_samples - win_samples + 1, step_samples):
+        window_df = signal_df.iloc[start: start + win_samples]
+        t_mid = (start + win_samples / 2.0) / fs
+        feats = time_domain_features(window_df)
+        feats.update(frequency_domain_features(window_df, fs=fs))
+        feats["time"] = t_mid
+
+        results.append(feats)
+
+    return pd.DataFrame(results)
+
+def fit_linear_trend(x, y):
+    if len(x) < 2:
+        return 0.0, 0.0, y
+
+    slope, intercept, r_value, p_value, std_err = linregress(x, y)
+    line_y = slope * x + intercept
+    return slope, r_value ** 2, line_y

@@ -8,6 +8,7 @@ STATISTICS = {
         ("samples", lambda e, f: f"{len(e):,}"),
         ("duration", lambda e, f: f"{len(e)/1000:.1f} s"),
         ("max amplitude", lambda e, f: f"{e['emg value'].abs().max():.3f} mV"),
+        ("max filtered", lambda e, f: f"{e['emg filtered'].abs().max():.3f} mV")
     ],
     "rectified": [
         ("samples", lambda e, f: f"{len(e):,}"),
@@ -48,6 +49,13 @@ COMPARE_STATISTICS = [
 
     ("Profile Peak Change",
      lambda prof_a, prof_b: f"{((prof_b['mean'].max() - prof_a['mean'].max()) / prof_a['mean'].max() * 100):+.1f}%" if prof_a and prof_b else "—"),
+]
+
+FATIGUE_STATISTICS = [
+    ("MNF Slope", lambda df, fit: f"{fit(df['time'].values, df['MNF'].values)[0]:.3f} Hz/s (R²={fit(df['time'].values, df['MNF'].values)[1]:.2f})" if len(df) else "—"),
+    ("MNF Δ", lambda df, fit: f"{((df['MNF'].iloc[-1] - df['MNF'].iloc[0]) / df['MNF'].iloc[0] * 100):+.1f}%" if len(df) and df['MNF'].iloc[0] > 0 else "—"),
+    ("MDF Slope", lambda df, fit: f"{fit(df['time'].values, df['MDF'].values)[0]:.3f} Hz/s (R²={fit(df['time'].values, df['MDF'].values)[1]:.2f})" if len(df) else "—"),
+    ("MDF Δ", lambda df, fit: f"{((df['MDF'].iloc[-1] - df['MDF'].iloc[0]) / df['MDF'].iloc[0] * 100):+.1f}%" if len(df) and df['MDF'].iloc[0] > 0 else "—"),
 ]
 
 VIEW_NAMES = {
