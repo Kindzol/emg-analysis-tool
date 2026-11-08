@@ -1,7 +1,8 @@
+import os
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
     QLabel, QScrollArea, QGroupBox, QFormLayout, QSpinBox, QDoubleSpinBox, QComboBox,
-    QCheckBox
+    QCheckBox, QTextEdit
 )
 from PyQt6.QtCore import Qt
 
@@ -214,11 +215,23 @@ class CompareView(QWidget):
         self.comp_scroll.setWidget(self.comp_plot_container)
 
         right.addWidget(self.comp_scroll, stretch=1)
+        log_group = QGroupBox("Log")
+        lg = QVBoxLayout(log_group)
+        self.log = QTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setFixedHeight(80)
+        lg.addWidget(self.log)
+        right.addWidget(log_group)
         root_layout.addLayout(right, stretch=1)
+
+    def _log(self, text):
+        self.log.append(text)
+        self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
 
     def _on_link_onset_toggled(self, checked):
         self.common_onset_widget.setVisible(checked)
         self.split_onset_widget.setVisible(not checked)
+        self._log(f"Onset parameters link: {'Enabled' if checked else 'Disabled'}")
 
         if not checked:
             self.k_spin_a.setValue(self.k_spin_common.value())
@@ -259,11 +272,13 @@ class CompareView(QWidget):
                     self.path_b, k=k_b, min_duration=dur_b, min_gap_ms=gap_b
                 )
 
+            self._log(f"Reprocessed files (A: K={k_a}, dur={dur_a}ms, gap={gap_a}ms | B: K={k_b}, dur={dur_b}ms, gap={gap_b}ms)")
             curr_view = getattr(self, 'current_compare_view', 'compare_onset')
             self._switch_compare_view(curr_view)
             self._update_compare_stats()
 
         except Exception as e:
+            self._log(f"Error reprocessing compare files: {e}")
             print(f"Error reprocessing compare files: {e}")
 
     def _load_compare_file(self, target):
@@ -272,14 +287,18 @@ class CompareView(QWidget):
             return
 
         try:
+            filename = os.path.basename(path)
+            info = pattern_parser(path)
+            label_text = f"{target}: {info['participant']}\n{info['exercise']}"
+
             if target == "A":
                 self.path_a = path
-                info = pattern_parser(path)
-                self.file_a_label.setText(f"A: {info['participant']} - {info['exercise']}")
+                self.file_a_label.setText(label_text)
+                self._log(f"Loaded File A: {filename}")
             else:
                 self.path_b = path
-                info = pattern_parser(path)
-                self.file_b_label.setText(f"B: {info['participant']} - {info['exercise']}")
+                self.file_b_label.setText(label_text)
+                self._log(f"Loaded File B: {filename}")
 
             for btn in self.comp_nav_buttons.values():
                 btn.setEnabled(True)
@@ -302,6 +321,7 @@ class CompareView(QWidget):
             self._reprocess_compare_files()
 
         except Exception as e:
+            self._log(f"Error loading compare file {target}: {e}")
             print(f"Error loading compare file {target}: {e}")
 
     def _switch_compare_view(self, view):
@@ -447,6 +467,7 @@ class CompareView(QWidget):
 
     def _save_compare_plot(self):
         if not hasattr(self, 'current_compare_fig') or self.current_compare_fig is None:
+            self._log("No active plot to save.")
             return
 
         if hasattr(self, 'path_a') and hasattr(self, 'path_b') and self.path_a and self.path_b:
@@ -490,5 +511,7 @@ class CompareView(QWidget):
 
         try:
             self.current_compare_fig.savefig(path, dpi=150, bbox_inches="tight")
+            self._log(f"Saved plot to: {os.path.basename(path)}")
         except Exception as e:
+            self._log(f"Error saving comparison plot: {e}")
             print(f"Error saving comparison plot: {e}")
