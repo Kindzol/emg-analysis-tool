@@ -1,6 +1,7 @@
+import os
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
-    QLabel, QScrollArea, QGroupBox, QFormLayout, QSpinBox, QDoubleSpinBox
+    QLabel, QScrollArea, QGroupBox, QFormLayout, QSpinBox, QDoubleSpinBox, QTextEdit
 )
 from PyQt6.QtCore import Qt
 
@@ -21,7 +22,7 @@ class FatigueView(QWidget):
         self.fatigue_data = None
 
         self.nav_buttons = {}
-        self.current_view = "spectral_trend"
+        self.current_view = "spectral_trends"
         self.current_fatigue_fig = None
 
         self._init_ui()
@@ -57,8 +58,8 @@ class FatigueView(QWidget):
         vg = QVBoxLayout(views_group)
 
         views = [
-            ("spectral_trend", "Spectral trends (MNF / MDF)"),
-            ("time_trend", "Amplitude trends (RMS / MAV)"),
+            ("spectral_trends", "Spectral trends (MNF / MDF)"),
+            ("amplitude_trends", "Amplitude trends (RMS / MAV)"),
             ("jasa_diagram", "JASA diagram (2D fatigue)"),
         ]
 
@@ -124,8 +125,20 @@ class FatigueView(QWidget):
         self.scroll.setWidget(self.plot_container)
 
         right.addWidget(self.scroll, stretch=1)
+
+        log_group = QGroupBox("Log")
+        lg = QVBoxLayout(log_group)
+        self.log = QTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setFixedHeight(80)
+        lg.addWidget(self.log)
+        right.addWidget(log_group)
+
         root_layout.addLayout(right, stretch=1)
 
+    def _log(self, text):
+        self.log.append(text)
+        self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
 
     def _reset_windowing_defaults(self):
         self.win_size_spin.blockSignals(True)
@@ -172,6 +185,7 @@ class FatigueView(QWidget):
 
         try:
             self.current_filepath = path
+            filename = os.path.basename(path)
             info = pattern_parser(path)
             self.parsed_info = info
 
@@ -182,6 +196,7 @@ class FatigueView(QWidget):
             )
 
             self.emg_df, _ = load_csv(path)
+            self._log(f"Loaded file: {filename}")
 
             for btn in self.nav_buttons.values():
                 btn.setEnabled(True)
@@ -190,6 +205,7 @@ class FatigueView(QWidget):
             self._reset_windowing_defaults()
 
         except Exception as e:
+            self._log(f"Error loading fatigue file: {e}")
             print(f"Error loading fatigue file: {e}")
             self._reset_data()
 
@@ -206,11 +222,13 @@ class FatigueView(QWidget):
                 window_sec=win_sec,
                 overlap=overlap_pct
             )
+            self._log(f"Reprocessed fatigue (Window: {win_sec}s, Overlap: {int(overlap_pct*100)}%)")
 
             self._switch_view(self.current_view)
             self._update_stats()
 
         except Exception as e:
+            self._log(f"Error reprocessing fatigue data: {e}")
             print(f"Error reprocessing fatigue data: {e}")
 
     def _switch_view(self, view):
@@ -224,14 +242,14 @@ class FatigueView(QWidget):
         if self.fatigue_data is None or self.fatigue_data.empty:
             return
 
-        if view == "spectral_trend":
+        if view == "spectral_trends":
             chart_widget = plot_fatigue_spectral_interactive(self.fatigue_data)
             chart_widget.setMinimumHeight(550)
             self.plot_inner.addWidget(chart_widget)
 
             self.current_fatigue_fig = plot_fatigue_spectral(self.fatigue_data)
 
-        elif view == "time_trend":
+        elif view == "amplitude_trends":
             label = QLabel("hehe")
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.plot_inner.addWidget(label)
@@ -257,12 +275,33 @@ class FatigueView(QWidget):
 
     def _save_plot(self):
         if not hasattr(self, 'current_fatigue_fig') or self.current_fatigue_fig is None:
+            self._log("No active plot to save.")
             return
 
-        default_name = "fatigue_plot"
-        if self.parsed_info:
-            info = self.parsed_info
-            default_name = f"{info['participant']}_{info['exercise']}_fatigue_{self.current_view}"
+        if getattr(self, 'parsed_info', None):
+            try:
+                info = self.parsed_info
+                participant = info['participant']
+                limb_str = info.get('limb_key', info['limb'])
+                signal_type = info['signal_type']
+
+                ex = info.get('exercise_key', info['exercise'])
+                if info.get('exercise_variant') is not None:
+                    ex = f"{ex}{info['exercise_variant']}"
+
+                view_key = getattr(self, 'current_view', 'fatigue')
+
+                default_name = (
+                    f"{participant}_"
+                    f"{limb_str}_"
+                    f"{signal_type}_"
+                    f"{ex}_"
+                    f"{view_key}"
+                )
+            except Exception:
+                default_name = f"fatigue_{getattr(self, 'current_view', 'plot')}"
+        else:
+            default_name = f"fatigue_{getattr(self, 'current_view', 'plot')}"
 
         path, _ = QFileDialog.getSaveFileName(
             self, "Save Fatigue Plot", default_name, "PNG (*.png);;PDF (*.pdf);;SVG (*.svg);;EPS (*.eps)"
@@ -272,5 +311,7 @@ class FatigueView(QWidget):
 
         try:
             self.current_fatigue_fig.savefig(path, dpi=150, bbox_inches="tight")
+            self._log(f"Saved plot to: {os.path.basename(path)}")
         except Exception as e:
+            self._log(f"Error saving fatigue plot: {e}")
             print(f"Error saving fatigue plot: {e}")
