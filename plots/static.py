@@ -220,18 +220,47 @@ def plot_fatigue_spectral(df_fatigue):
 
     mnf = df_fatigue["MNF"].values
     s_mnf, line_mnf = fit_robust_trend(t, mnf)
+    axes[0].plot(t, mnf, color='#dc143c', marker='o', markersize=3, linewidth=1.2, label='MNF')
     axes[0].plot(t, line_mnf, color='red', linestyle='--', label=f'Theil-Sen: {s_mnf:.3f} Hz/s')
     axes[0].set_title("Mean Frequency (MNF)")
     axes[0].set_ylabel("MNF [Hz]")
     axes[0].legend(loc="upper right")
     axes[0].grid(True, linestyle="--", alpha=0.4)
 
-
     mdf = df_fatigue["MDF"].values
     s_mdf, line_mdf = fit_robust_trend(t, mdf)
+    axes[1].plot(t, mdf, color='#008080', marker='o', markersize=3, linewidth=1.2, label='MDF')
     axes[1].plot(t, line_mdf, color='red', linestyle='--', label=f'Theil-Sen: {s_mdf:.3f} Hz/s')
     axes[1].set_title("Median Frequency (MDF)")
     axes[1].set_ylabel("MDF [Hz]")
+    axes[1].set_xlabel("time [s]")
+    axes[1].legend(loc="upper right")
+    axes[1].grid(True, linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    return fig
+
+
+def plot_fatigue_amplitude(df_fatigue):
+    fig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)
+    t = df_fatigue["time"].values
+
+    rms = df_fatigue["RMS"].values
+    s_rms, line_rms = fit_robust_trend(t, rms)
+    axes[0].plot(t, rms, color='#ff8c00', marker='o', markersize=3, linewidth=1.2, label='RMS')
+    axes[0].plot(t, line_rms, color='red', linestyle='--', label=f'Theil-Sen: {s_rms:.4f} mV/s')
+    axes[0].set_title("Root Mean Square (RMS)")
+    axes[0].set_ylabel("RMS [mV]")
+    axes[0].legend(loc="upper right")
+    axes[0].grid(True, linestyle="--", alpha=0.4)
+
+    mav = df_fatigue["MAV"].values
+    s_mav, line_mav = fit_robust_trend(t, mav)
+    axes[1].plot(t, mav, color='g', marker='o', markersize=3, linewidth=1.2, label='MAV')
+    axes[1].plot(t, line_mav, color='red', linestyle='--',label=f'Theil-Sen: {s_mav:.4f} mV/s')
+    axes[1].set_title("Mean Absolute Value (MAV)")
+    axes[1].set_ylabel("MAV [mV]")
+    axes[1].set_xlabel("time [s]")
     axes[1].legend(loc="upper right")
     axes[1].grid(True, linestyle="--", alpha=0.4)
 

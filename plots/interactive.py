@@ -277,21 +277,50 @@ def plot_fatigue_spectral_interactive(df_fatigue):
     s_mnf, line_mnf = fit_robust_trend(t, mnf)
     s_mdf, line_mdf = fit_robust_trend(t, mdf)
 
-    p1 = win.addPlot(title=f"Mean Frequency (MNF) | Theil-Sen slope: {s_mnf:.3f} Hz/s")
+    p1 = win.addPlot(title=f"Mean Frequency (MNF) | Theil-Sen slope")
     p1.setLabel('left', "MNF", units="Hz")
     p1.showGrid(x=True, y=True, alpha=0.3)
-    p1.plot(t, mnf, pen=pg.mkPen('b', width=1.5), symbol='o', symbolBrush=pg.mkBrush('b'), symbolSize=4)
+    p1.plot(t, mnf, pen=pg.mkPen('#dc143c', width=1.5), symbol='o', symbolBrush=pg.mkBrush('#dc143c'), symbolSize=4)
     p1.plot(t, line_mnf, pen=pg.mkPen('r', width=2, style=pg.QtCore.Qt.PenStyle.DashLine))
 
     win.nextRow()
 
-    p2 = win.addPlot(title=f"Median Frequency (MDF) | Theil-Sen slope: {s_mdf:.3f} Hz/s")
+    p2 = win.addPlot(title=f"Median Frequency (MDF) | Theil-Sen slope")
     p2.setLabel('left', "MDF", units="Hz")
     p2.showGrid(x=True, y=True, alpha=0.3)
-    p2.plot(t, mdf, pen=pg.mkPen('g', width=1.5), symbol='o', symbolBrush=pg.mkBrush('g'), symbolSize=4)
+    p2.plot(t, mdf, pen=pg.mkPen('#008080', width=1.5), symbol='o', symbolBrush=pg.mkBrush('#008080'), symbolSize=4)
     p2.plot(t, line_mdf, pen=pg.mkPen('r', width=2, style=pg.QtCore.Qt.PenStyle.DashLine))
 
     win.nextRow()
+    p2.setXLink(p1)
+
+    return win
+
+def plot_fatigue_amplitude_interactive(df_fatigue):
+    win = pg.GraphicsLayoutWidget()
+
+    t = df_fatigue["time"].values
+    rms_v = df_fatigue["RMS"].values / 1000.0
+    mav_v = df_fatigue["MAV"].values / 1000.0
+
+    s_rms, line_rms = fit_robust_trend(t, df_fatigue["RMS"].values)
+    s_mav, line_mav = fit_robust_trend(t, df_fatigue["MAV"].values)
+
+    p1 = win.addPlot(title=f"Root Mean Square (RMS) | Theil-Sen slope")
+    p1.setLabel('left', "RMS", units="V")
+    p1.showGrid(x=True, y=True, alpha=0.3)
+    p1.plot(t, rms_v, pen=pg.mkPen('#ff8c00', width=1.5), symbol='o', symbolBrush=pg.mkBrush('#ff8c00'), symbolSize=4)
+    p1.plot(t, line_rms / 1000.0, pen=pg.mkPen('r', width=2, style=pg.QtCore.Qt.PenStyle.DashLine))
+
+    win.nextRow()
+
+    p2 = win.addPlot(title=f"Mean Absolute Value (MAV) | Theil-Sen slope")
+    p2.setLabel('left', "MAV", units="V")
+    p2.setLabel('bottom', "Time", units="s")
+    p2.showGrid(x=True, y=True, alpha=0.3)
+    p2.plot(t, mav_v, pen=pg.mkPen('g', width=1.5), symbol='o', symbolBrush=pg.mkBrush('g'), symbolSize=4)
+    p2.plot(t, line_mav / 1000.0, pen=pg.mkPen('r', width=2, style=pg.QtCore.Qt.PenStyle.DashLine))
+
     p2.setXLink(p1)
 
     return win

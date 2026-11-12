@@ -51,11 +51,18 @@ COMPARE_STATISTICS = [
      lambda prof_a, prof_b: f"{((prof_b['mean'].max() - prof_a['mean'].max()) / prof_a['mean'].max() * 100):+.1f}%" if prof_a and prof_b else "—"),
 ]
 
-def _trend_str(df, fit, col):
+def _trend_str(df, fit, col, auto_si=False):
     if len(df) < 3:
         return "—"
     slope, _ = fit(df["time"].values, df[col].values)
+
+    if auto_si:
+        if df[col].abs().max() < 1.0:
+            return f"{slope * 1000.0:.2f} µV/s"
+        return f"{slope:.4f} mV/s"
+
     return f"{slope:.3f} Hz/s"
+
 
 def _delta_str(df, fit, col):
     if len(df) < 6:
@@ -64,11 +71,18 @@ def _delta_str(df, fit, col):
     return f"{(line[-1] - line[0]) / line[0] * 100:+.1f}%" if line[0] > 0 else "—"
 
 
-FATIGUE_STATISTICS = [
+FATIGUE_SPECTRAL_STATISTICS = [
     ("MNF Slope", lambda df, fit: _trend_str(df, fit, "MNF")),
     ("MNF Δ (trend)", lambda df, fit: _delta_str(df, fit, "MNF")),
     ("MDF Slope", lambda df, fit: _trend_str(df, fit, "MDF")),
     ("MDF Δ (trend)", lambda df, fit: _delta_str(df, fit, "MDF")),
+]
+
+FATIGUE_AMPLITUDE_STATISTICS = [
+    ("RMS Slope", lambda df, fit: _trend_str(df, fit, "RMS", auto_si=True)),
+    ("RMS Δ (trend)", lambda df, fit: _delta_str(df, fit, "RMS")),
+    ("MAV Slope", lambda df, fit: _trend_str(df, fit, "MAV", auto_si=True)),
+    ("MAV Δ (trend)", lambda df, fit: _delta_str(df, fit, "MAV")),
 ]
 
 VIEW_NAMES = {
