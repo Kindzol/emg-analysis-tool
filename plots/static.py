@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from config import FS
-from processing import fit_linear_trend
+from processing import fit_robust_trend
 
 
 # single file
@@ -219,9 +219,8 @@ def plot_fatigue_spectral(df_fatigue):
     t = df_fatigue["time"].values
 
     mnf = df_fatigue["MNF"].values
-    s_mnf, r2_mnf, line_mnf = fit_linear_trend(t, mnf)
-    axes[0].plot(t, mnf, color='blue', marker='o', markersize=3, label='MNF')
-    axes[0].plot(t, line_mnf, color='red', linestyle='--', label=f'Slope: {s_mnf:.3f} Hz/s ($R^2$: {r2_mnf:.2f})')
+    s_mnf, line_mnf = fit_robust_trend(t, mnf)
+    axes[0].plot(t, line_mnf, color='red', linestyle='--', label=f'Theil-Sen: {s_mnf:.3f} Hz/s')
     axes[0].set_title("Mean Frequency (MNF)")
     axes[0].set_ylabel("MNF [Hz]")
     axes[0].legend(loc="upper right")
@@ -229,9 +228,8 @@ def plot_fatigue_spectral(df_fatigue):
 
 
     mdf = df_fatigue["MDF"].values
-    s_mdf, r2_mdf, line_mdf = fit_linear_trend(t, mdf)
-    axes[1].plot(t, mdf, color='green', marker='o', markersize=3, label='MDF')
-    axes[1].plot(t, line_mdf, color='red', linestyle='--', label=f'Slope: {s_mdf:.3f} Hz/s ($R^2$: {r2_mdf:.2f})')
+    s_mdf, line_mdf = fit_robust_trend(t, mdf)
+    axes[1].plot(t, line_mdf, color='red', linestyle='--', label=f'Theil-Sen: {s_mdf:.3f} Hz/s')
     axes[1].set_title("Median Frequency (MDF)")
     axes[1].set_ylabel("MDF [Hz]")
     axes[1].legend(loc="upper right")

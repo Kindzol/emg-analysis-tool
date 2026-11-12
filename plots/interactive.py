@@ -2,7 +2,7 @@ import numpy as np
 import pyqtgraph as pg
 from config import FS
 from plots.utils import _add_active_regions
-from processing import fit_linear_trend
+from processing import fit_robust_trend
 
 # single file
 
@@ -274,10 +274,10 @@ def plot_fatigue_spectral_interactive(df_fatigue):
     mnf = df_fatigue["MNF"].values
     mdf = df_fatigue["MDF"].values
 
-    s_mnf, r2_mnf, line_mnf = fit_linear_trend(t, mnf)
-    s_mdf, r2_mdf, line_mdf = fit_linear_trend(t, mdf)
+    s_mnf, line_mnf = fit_robust_trend(t, mnf)
+    s_mdf, line_mdf = fit_robust_trend(t, mdf)
 
-    p1 = win.addPlot(title=f"Mean Frequency (MNF) | Slope: {s_mnf:.3f} Hz/s (R² = {r2_mnf:.2f})")
+    p1 = win.addPlot(title=f"Mean Frequency (MNF) | Theil-Sen slope: {s_mnf:.3f} Hz/s")
     p1.setLabel('left', "MNF", units="Hz")
     p1.showGrid(x=True, y=True, alpha=0.3)
     p1.plot(t, mnf, pen=pg.mkPen('b', width=1.5), symbol='o', symbolBrush=pg.mkBrush('b'), symbolSize=4)
@@ -285,7 +285,7 @@ def plot_fatigue_spectral_interactive(df_fatigue):
 
     win.nextRow()
 
-    p2 = win.addPlot(title=f"Median Frequency (MDF) | Slope: {s_mdf:.3f} Hz/s (R² = {r2_mdf:.2f})")
+    p2 = win.addPlot(title=f"Median Frequency (MDF) | Theil-Sen slope: {s_mdf:.3f} Hz/s")
     p2.setLabel('left', "MDF", units="Hz")
     p2.showGrid(x=True, y=True, alpha=0.3)
     p2.plot(t, mdf, pen=pg.mkPen('g', width=1.5), symbol='o', symbolBrush=pg.mkBrush('g'), symbolSize=4)

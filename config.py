@@ -51,11 +51,24 @@ COMPARE_STATISTICS = [
      lambda prof_a, prof_b: f"{((prof_b['mean'].max() - prof_a['mean'].max()) / prof_a['mean'].max() * 100):+.1f}%" if prof_a and prof_b else "—"),
 ]
 
+def _trend_str(df, fit, col):
+    if len(df) < 3:
+        return "—"
+    slope, _ = fit(df["time"].values, df[col].values)
+    return f"{slope:.3f} Hz/s"
+
+def _delta_str(df, fit, col):
+    if len(df) < 6:
+        return "—"
+    _, line = fit(df["time"].values, df[col].values)
+    return f"{(line[-1] - line[0]) / line[0] * 100:+.1f}%" if line[0] > 0 else "—"
+
+
 FATIGUE_STATISTICS = [
-    ("MNF Slope", lambda df, fit: f"{fit(df['time'].values, df['MNF'].values)[0]:.3f} Hz/s (R²={fit(df['time'].values, df['MNF'].values)[1]:.2f})" if len(df) else "—"),
-    ("MNF Δ", lambda df, fit: f"{((df['MNF'].iloc[-1] - df['MNF'].iloc[0]) / df['MNF'].iloc[0] * 100):+.1f}%" if len(df) and df['MNF'].iloc[0] > 0 else "—"),
-    ("MDF Slope", lambda df, fit: f"{fit(df['time'].values, df['MDF'].values)[0]:.3f} Hz/s (R²={fit(df['time'].values, df['MDF'].values)[1]:.2f})" if len(df) else "—"),
-    ("MDF Δ", lambda df, fit: f"{((df['MDF'].iloc[-1] - df['MDF'].iloc[0]) / df['MDF'].iloc[0] * 100):+.1f}%" if len(df) and df['MDF'].iloc[0] > 0 else "—"),
+    ("MNF Slope", lambda df, fit: _trend_str(df, fit, "MNF")),
+    ("MNF Δ (trend)", lambda df, fit: _delta_str(df, fit, "MNF")),
+    ("MDF Slope", lambda df, fit: _trend_str(df, fit, "MDF")),
+    ("MDF Δ (trend)", lambda df, fit: _delta_str(df, fit, "MDF")),
 ]
 
 VIEW_NAMES = {

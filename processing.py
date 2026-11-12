@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.signal import butter, filtfilt, iirnotch
-from scipy.stats import linregress
+from scipy.stats import theilslopes
 from config import FS, K, WINDOW_MS, TRIM_PERCENT
 
 
@@ -218,10 +218,9 @@ def ensemble_averaging(contractions, num_points=100):
     }
 
 
-# for fatigue analysis, we will compute the features in sliding windows over the entire signal, instead of per contraction.
-# This will allow us to see how the features change over time, and thus assess fatigue.
+# computing the features in sliding windows over the entire signal, instead of per contraction
+# we can see how features change over time, and thus assess fatigue
 # so we move a window of a given size (in seconds) over the entire signal, with a given step
-# przesuwamy sie o 500 probek czyli co 0.5 sekundy przy FS=1000, czyli 50% overlap
 
 def compute_sliding_window_fatigue(emg_df, window_sec=1.0, overlap=0.5, fs=FS):
     if "emg filtered" in emg_df.columns:
@@ -248,12 +247,31 @@ def compute_sliding_window_fatigue(emg_df, window_sec=1.0, overlap=0.5, fs=FS):
 
         results.append(feats)
 
-    return pd.DataFrame(results)
+    df = pd.DataFrame(results)
+    if df.empty:
+        return df
+    return df
 
-def fit_linear_trend(x, y):
-    if len(x) < 2:
-        return 0.0, 0.0, y
 
-    slope, intercept, r_value, p_value, std_err = linregress(x, y)
+def trim_edges(df, start_sec=3.0, end_sec=3.0):
+    if df.empty:
+        return df
+
+    t0 = df["time"].iloc[0] + start_sec
+    t1 = df["time"].iloc[-1] - end_sec
+    trimmed = df[(df["time"] >= t0) & (df["time"] <= t1)]
+
+    # if trimming would leave too little data we keep the original
+    if len(trimmed) < 10:
+        return df
+
+    return trimmed.reset_index(drop=True)
+
+
+def fit_robust_trend(x, y):
+    if len(x) < 3:
+        return 0.0, y
+
+    slope, intercept, _, _ = theilslopes(y, x)
     line_y = slope * x + intercept
-    return slope, r_value ** 2, line_y
+    return slope, line_y

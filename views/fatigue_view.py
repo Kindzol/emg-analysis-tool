@@ -7,7 +7,7 @@ from PyQt6.QtCore import Qt
 
 from config import FATIGUE_STATISTICS
 from pattern_parser import pattern_parser
-from processing import compute_sliding_window_fatigue, fit_linear_trend, load_csv
+from processing import compute_sliding_window_fatigue, load_csv, trim_edges, fit_robust_trend
 from plots import plot_fatigue_spectral_interactive, plot_fatigue_spectral
 
 
@@ -217,11 +217,13 @@ class FatigueView(QWidget):
         overlap_pct = self.overlap_spin.value() / 100.0
 
         try:
-            self.fatigue_data = compute_sliding_window_fatigue(
+            full_data = compute_sliding_window_fatigue(
                 self.emg_df,
                 window_sec=win_sec,
                 overlap=overlap_pct
             )
+            self.fatigue_data = trim_edges(full_data, start_sec=3.0, end_sec=3.0)
+            self._log(f"Windows after trim: {len(self.fatigue_data)}/{len(full_data)}")
             self._log(f"Reprocessed fatigue (Window: {win_sec}s, Overlap: {int(overlap_pct*100)}%)")
 
             self._switch_view(self.current_view)
@@ -270,7 +272,7 @@ class FatigueView(QWidget):
             return
 
         for label_text, calc_fn in FATIGUE_STATISTICS:
-            val_str = calc_fn(self.fatigue_data, fit_linear_trend)
+            val_str = calc_fn(self.fatigue_data, fit_robust_trend)
             self.stats_layout.addWidget(QLabel(f"<b>{label_text}:</b> {val_str}"))
 
     def _save_plot(self):
