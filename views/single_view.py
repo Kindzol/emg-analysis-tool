@@ -281,7 +281,7 @@ class SingleView(QWidget):
             self._show_interactive(
                 plot_time_domain_interactive(self.emg, self.features_df),
                 plot_time_domain(self.emg, self.features_df),
-                min_height=900
+                min_height=1100
             )
         elif view == "frequency features":
             self._show_interactive(

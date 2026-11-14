@@ -3,88 +3,110 @@ import matplotlib.pyplot as plt
 from config import FS
 from processing import fit_robust_trend, compute_jasa_data
 
+def _scale_mv(values):
+    arr = np.asarray(values)
+    if len(arr) > 0 and np.nanmax(np.abs(arr)) < 1.0:
+        return arr * 1000.0, "µV"
+    return arr, "mV"
 
 # single file
 
 def plot_raw_vs_filtered(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
-    axes[0].plot(emg["sample"], emg["emg value"], linewidth=0.5, color="blue")
+    raw_val, raw_u = _scale_mv(emg["emg value"])
+    axes[0].plot(emg["sample"], raw_val, linewidth=0.5, color="blue")
     axes[0].set_title("Raw EMG signal")
-    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_ylabel(f"amplitude [{raw_u}]")
     axes[0].set_xlabel("sample number")
     axes[0].tick_params(labelbottom=True)
 
-    axes[1].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red")
+    filt_val, filt_u = _scale_mv(emg["emg filtered"])
+    axes[1].plot(emg["sample"], filt_val, linewidth=0.5, color="red")
     axes[1].set_title("Filtered EMG signal (bandpass 20-450 Hz + notch 50 Hz)")
-    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_ylabel(f"amplitude [{filt_u}]")
     axes[1].set_xlabel("sample number")
 
     plt.tight_layout()
     return fig
+
 
 def rectified_emg(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
-    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    filt_val, filt_u = _scale_mv(emg["emg filtered"])
+    axes[0].plot(emg["sample"], filt_val, linewidth=0.5, color="red", label="filtered EMG")
     axes[0].set_title("Filtered EMG signal")
-    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_ylabel(f"amplitude [{filt_u}]")
     axes[0].set_xlabel("sample number")
     axes[0].legend(fontsize=9)
     axes[0].tick_params(labelbottom=True)
 
-    axes[1].plot(emg["sample"], emg["emg rectified"], linewidth=0.5, color="darkred", label="rectified EMG")
+    rect_val, rect_u = _scale_mv(emg["emg rectified"])
+    axes[1].plot(emg["sample"], rect_val, linewidth=0.5, color="darkred", label="rectified EMG")
     axes[1].set_title("Rectified EMG signal")
-    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_ylabel(f"amplitude [{rect_u}]")
     axes[1].set_xlabel("sample number")
     axes[1].legend(fontsize=9)
 
     plt.tight_layout()
     return fig
+
 
 def plot_onset_detection(emg):
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
-    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
-    axes[0].fill_between(emg["sample"], emg["emg filtered"].min(), emg["emg filtered"].max(),
+    filt_val, filt_u = _scale_mv(emg["emg filtered"])
+    axes[0].plot(emg["sample"], filt_val, linewidth=0.5, color="red", label="filtered EMG")
+    axes[0].fill_between(emg["sample"], filt_val.min(), filt_val.max(),
                          where=emg["active trimmed"] == 1, alpha=0.2, color="red", label="detected active")
     axes[0].set_title("EMG signal with detected onsets")
-    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_ylabel(f"amplitude [{filt_u}]")
     axes[0].set_xlabel("sample number")
     axes[0].legend(fontsize=9)
     axes[0].tick_params(labelbottom=True)
 
-    axes[1].plot(emg["sample"], emg["emg rms"], linewidth=1, color="blue", label="RMS envelope")
-    axes[1].axhline(y=emg["threshold"].iloc[0], color="red", linewidth=1, linestyle="--", label="threshold")
+    rms_val, rms_u = _scale_mv(emg["emg rms"])
+    thresh_val = emg["threshold"].iloc[0] * (1000.0 if rms_u == "µV" else 1.0)
+    axes[1].plot(emg["sample"], rms_val, linewidth=1, color="blue", label="RMS envelope")
+    axes[1].axhline(y=thresh_val, color="red", linewidth=1, linestyle="--", label="threshold")
     axes[1].set_title("RMS envelope and threshold")
-    axes[1].set_ylabel("amplitude [mV]")
+    axes[1].set_ylabel(f"amplitude [{rms_u}]")
     axes[1].set_xlabel("sample number")
     axes[1].legend(fontsize=9)
 
     plt.tight_layout()
     return fig
 
+
 def plot_time_domain(emg, features_df):
     fig, axes = plt.subplots(5, 1, figsize=(10, 11))
 
-    axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
+    filt_val, filt_u = _scale_mv(emg["emg filtered"])
+    axes[0].plot(emg["sample"], filt_val, linewidth=0.5, color="red", label="filtered EMG")
     axes[0].fill_between(emg["sample"],
-                         emg["emg filtered"].min(),
-                         emg["emg filtered"].max(),
+                         filt_val.min(),
+                         filt_val.max(),
                          where=emg["active trimmed"] == 1,
                          alpha=0.2, color="red", label="detected active")
     axes[0].set_title("EMG signal with detected onsets")
-    axes[0].set_ylabel("amplitude [mV]")
+    axes[0].set_ylabel(f"amplitude [{filt_u}]")
     axes[0].set_xlabel("sample number")
     axes[0].legend(fontsize=9)
 
     features_to_plot = ["RMS", "MAV", "ZCR", "WL"]
     colors = ["darkorange", "green", "purple", "royalblue"]
-    ylabels = ["amplitude [mV]", "amplitude [mV]", "rate [crossings/sample]", "amplitude [mV]"]
 
-    for i, (feature, color, ylabel) in enumerate(zip(features_to_plot, colors, ylabels)):
+    for i, (feature, color) in enumerate(zip(features_to_plot, colors)):
         ax = axes[i + 1]
-        ax.plot(features_df["contraction id"], features_df[feature], linestyle="None", marker="o", markersize=6, color=color, markeredgecolor="black", markeredgewidth=0.5)
+        if feature in ["RMS", "MAV", "WL"]:
+            vals, u = _scale_mv(features_df[feature])
+            ylabel = f"amplitude [{u}]"
+        else:
+            vals = features_df[feature]
+            ylabel = "rate [crossings/sample]"
+
+        ax.plot(features_df["contraction id"], vals, linestyle="None", marker="o", markersize=6, color=color, markeredgecolor="black", markeredgewidth=0.5)
         ax.set_title(f"{feature} per contraction")
         ax.set_ylabel(ylabel)
         ax.set_xlabel("contraction id")

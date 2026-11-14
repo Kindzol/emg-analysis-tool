@@ -3,29 +3,35 @@ K = 0.75
 WINDOW_MS = 200
 TRIM_PERCENT = 0.1 # trim 10% from the start and end of each contraction
 
+def _amp_str(val_mv, decimals_mv=3, decimals_uv=1):
+    if abs(val_mv) < 1.0:
+        return f"{val_mv * 1000.0:.{decimals_uv}f} µV"
+    return f"{val_mv:.{decimals_mv}f} mV"
+
+
 STATISTICS = {
     "raw": [
         ("samples", lambda e, f: f"{len(e):,}"),
-        ("duration", lambda e, f: f"{len(e)/1000:.1f} s"),
-        ("max amplitude", lambda e, f: f"{e['emg value'].abs().max():.3f} mV"),
-        ("max filtered", lambda e, f: f"{e['emg filtered'].abs().max():.3f} mV")
+        ("duration", lambda e, f: f"{len(e)/FS:.1f} s"),
+        ("max amplitude", lambda e, f: _amp_str(e['emg value'].abs().max())),
+        ("max filtered", lambda e, f: _amp_str(e['emg filtered'].abs().max())),
     ],
     "rectified": [
         ("samples", lambda e, f: f"{len(e):,}"),
-        ("duration", lambda e, f: f"{len(e)/1000:.1f} s"),
-        ("max rectified", lambda e, f: f"{e['emg rectified'].abs().max():.3f} mV"),
+        ("duration", lambda e, f: f"{len(e)/FS:.1f} s"),
+        ("max rectified", lambda e, f: _amp_str(e['emg rectified'].abs().max())),
     ],
     "onset": [
         ("contractions", lambda e, f: str(len(f))),
-        ("threshold", lambda e, f: f"{e['threshold'].iloc[0]:.4f} mV"),
+        ("threshold", lambda e, f: _amp_str(e['threshold'].iloc[0])),
         ("avg duration", lambda e, f: f"{f['duration samples'].mean():.0f} samples" if len(f) else "—"),
     ],
     "time features": [
         ("contractions", lambda e, f: str(len(f))),
-        ("avg RMS", lambda e, f: f"{f['RMS'].mean():.4f} mV" if len(f) else "—"),
-        ("avg MAV", lambda e, f: f"{f['MAV'].mean():.4f} mV" if len(f) else "—"),
+        ("avg RMS", lambda e, f: _amp_str(f['RMS'].mean()) if len(f) else "—"),
+        ("avg MAV", lambda e, f: _amp_str(f['MAV'].mean()) if len(f) else "—"),
         ("avg ZCR", lambda e, f: f"{f['ZCR'].mean():.4f}" if len(f) else "—"),
-        ("avg WL", lambda e, f: f"{f['WL'].mean():.4f} mV" if len(f) else "—"),
+        ("avg WL", lambda e, f: _amp_str(f['WL'].mean()) if len(f) else "—"),
     ],
     "frequency features": [
         ("contractions", lambda e, f: str(len(f))),

@@ -111,6 +111,7 @@ def plot_time_domain_interactive(emg, features_df):
             p.setLabel('left', feature, units='V')
         else:
             p.setLabel('left', unit)
+            p.getAxis('left').enableAutoSIPrefix(False)
         p.setLabel('bottom', 'contraction id')
         p.plot(cid, values, pen=None, symbol='o', symbolSize=9, symbolBrush=color, symbolPen=pg.mkPen('k', width=0.6))
         p.showGrid(x=True, y=True, alpha=0.4)
@@ -119,7 +120,10 @@ def plot_time_domain_interactive(emg, features_df):
     for p in feature_plots[1:]:
         p.setXLink(feature_plots[0])
 
-    win.ci.layout.setRowStretchFactor(0, 2)
+    win.ci.layout.setRowStretchFactor(0, 5)
+    for r in range(1, 5):
+        win.ci.layout.setRowStretchFactor(r, 4)
+    win.setMinimumHeight(1650)
 
     return win
 
@@ -154,7 +158,10 @@ def plot_frequency_domain_interactive(emg, features_df):
 
     p2.setXLink(p1)
 
-    win.ci.layout.setRowStretchFactor(0, 2)
+    win.ci.layout.setRowStretchFactor(0, 1)
+    win.ci.layout.setRowStretchFactor(1, 1)
+    win.ci.layout.setRowStretchFactor(2, 1)
+    win.setMinimumHeight(820)
 
     return win
 
