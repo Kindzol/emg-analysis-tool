@@ -94,7 +94,6 @@ def plot_time_domain_interactive(emg, features_df):
     if "active trimmed" in emg.columns:
         _add_active_regions(p0, samples, emg["active trimmed"].values)
 
-    # also dividing the parameters by 1000 to convert from mV to V for interactive plots
     features_to_plot = [
         ("RMS", "V", features_df["RMS"].values / 1000.0),
         ("MAV", "V", features_df["MAV"].values / 1000.0),
@@ -113,11 +112,10 @@ def plot_time_domain_interactive(emg, features_df):
         else:
             p.setLabel('left', unit)
         p.setLabel('bottom', 'contraction id')
-        p.plot(cid, values, pen=pg.mkPen(color=color, width=1.5), symbol='o', symbolSize=6, symbolBrush=color)
+        p.plot(cid, values, pen=None, symbol='o', symbolSize=9, symbolBrush=color, symbolPen=pg.mkPen('k', width=0.6))
         p.showGrid(x=True, y=True, alpha=0.4)
         feature_plots.append(p)
 
-    # link the x-axis of all feature plots to the first one
     for p in feature_plots[1:]:
         p.setXLink(feature_plots[0])
 
@@ -145,13 +143,13 @@ def plot_frequency_domain_interactive(emg, features_df):
     p1 = win.addPlot(row=1, col=0, title="MNF per contraction")
     p1.setLabel('left', 'MNF', units='Hz')
     p1.setLabel('bottom', 'contraction id')
-    p1.plot(cid, features_df["MNF"].values, pen=pg.mkPen(color='#dc143c', width=1.5), symbol='o', symbolSize=6, symbolBrush='#dc143c')
+    p1.plot(cid, features_df["MNF"].values, pen=None, symbol='o', symbolSize=9, symbolBrush='#dc143c', symbolPen=pg.mkPen('k', width=0.6))
     p1.showGrid(x=True, y=True, alpha=0.4)
 
     p2 = win.addPlot(row=2, col=0, title="MDF per contraction")
     p2.setLabel('left', 'MDF', units='Hz')
     p2.setLabel('bottom', 'contraction id')
-    p2.plot(cid, features_df["MDF"].values, pen=pg.mkPen(color='#008080', width=1.5), symbol='o', symbolSize=6, symbolBrush='#008080')
+    p2.plot(cid, features_df["MDF"].values, pen=None, symbol='o', symbolSize=9, symbolBrush='#008080', symbolPen=pg.mkPen('k', width=0.6))
     p2.showGrid(x=True, y=True, alpha=0.4)
 
     p2.setXLink(p1)
@@ -213,7 +211,7 @@ def plot_compare_feature_trend_interactive(features_a, features_b, feature_name=
 
     unit_str = "Hz" if feature_name in ["MNF", "MDF"] else ("mV" if feature_name in ["RMS", "MAV", "WL"] else "")
 
-    p = win.addPlot(title=f"Contraction-by-Contraction Trend: {feature_name}")
+    p = win.addPlot(title=f"Contraction-by-Contraction Values: {feature_name}")
     p.setLabel('left', feature_name, units=unit_str)
     p.setLabel('bottom', 'contraction id')
     p.addLegend()
@@ -222,12 +220,12 @@ def plot_compare_feature_trend_interactive(features_a, features_b, feature_name=
     if features_a is not None and not features_a.empty and feature_name in features_a.columns:
         x_a = np.arange(1, len(features_a) + 1)
         y_a = features_a[feature_name].values
-        p.plot(x_a, y_a, pen=pg.mkPen(color='b', width=2), symbol='o', symbolSize=6, symbolBrush='b', name="File A")
+        p.plot(x_a, y_a, pen=None, symbol='o', symbolSize=9, symbolBrush='b', symbolPen=pg.mkPen('k', width=0.6), name="File A")
 
     if features_b is not None and not features_b.empty and feature_name in features_b.columns:
         x_b = np.arange(1, len(features_b) + 1)
         y_b = features_b[feature_name].values
-        p.plot(x_b, y_b, pen=pg.mkPen(color='r', width=2), symbol='o', symbolSize=6, symbolBrush='r', name="File B")
+        p.plot(x_b, y_b, pen=None, symbol='o', symbolSize=9, symbolBrush='r', symbolPen=pg.mkPen('k', width=0.6), name="File B")
 
     return win
 

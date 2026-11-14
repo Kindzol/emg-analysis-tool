@@ -84,7 +84,7 @@ def plot_time_domain(emg, features_df):
 
     for i, (feature, color, ylabel) in enumerate(zip(features_to_plot, colors, ylabels)):
         ax = axes[i + 1]
-        ax.plot(features_df["contraction id"], features_df[feature], marker="o", linewidth=1.5, markersize=5, color=color)
+        ax.plot(features_df["contraction id"], features_df[feature], linestyle="None", marker="o", markersize=6, color=color, markeredgecolor="black", markeredgewidth=0.5)
         ax.set_title(f"{feature} per contraction")
         ax.set_ylabel(ylabel)
         ax.set_xlabel("contraction id")
@@ -112,7 +112,7 @@ def plot_frequency_domain(emg, features_df):
     for i, (feature, color) in enumerate([("MNF", "crimson"), ("MDF", "teal")]):
         ax = axes[i + 1]
         ax.plot(features_df["contraction id"], features_df[feature],
-                marker="o", linewidth=1.5, markersize=5, color=color)
+                linestyle="None", marker="o", markersize=6, color=color, markeredgecolor="black", markeredgewidth=0.5)
         ax.set_title(f"{feature} per contraction")
         ax.set_ylabel("frequency [Hz]")
         ax.set_xlabel("contraction id")
@@ -168,13 +168,13 @@ def plot_compare_feature_trend(features_a, features_b, feature_name="RMS"):
 
     if features_a is not None and not features_a.empty and feature_name in features_a.columns:
         x_a = np.arange(1, len(features_a) + 1)
-        ax.plot(x_a, features_a[feature_name].values, marker='o', linewidth=1.5, color='blue', label='File A')
+        ax.plot(x_a, features_a[feature_name].values, linestyle="None", marker='o', markersize=7, color='blue', markeredgecolor='black', markeredgewidth=0.5, label='File A')
 
     if features_b is not None and not features_b.empty and feature_name in features_b.columns:
         x_b = np.arange(1, len(features_b) + 1)
-        ax.plot(x_b, features_b[feature_name].values, marker='o', linewidth=1.5, color='red', label='File B')
+        ax.plot(x_b, features_b[feature_name].values, linestyle="None", marker='o', markersize=7, color='red', markeredgecolor='black', markeredgewidth=0.5, label='File B')
 
-    ax.set_title(f"Contraction-by-Contraction Trend: {feature_name}")
+    ax.set_title(f"Contraction-by-Contraction Values: {feature_name}")
     ax.set_xlabel("contraction id")
     ax.set_ylabel(f"{feature_name}{unit_str}")
     ax.legend()
