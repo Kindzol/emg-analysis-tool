@@ -3,12 +3,11 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
     QLabel, QScrollArea, QGroupBox, QFormLayout, QSpinBox, QDoubleSpinBox, QTextEdit
 )
-from PyQt6.QtCore import Qt
 
-from config import FATIGUE_AMPLITUDE_STATISTICS, FATIGUE_SPECTRAL_STATISTICS
+from config import FATIGUE_AMPLITUDE_STATISTICS, FATIGUE_SPECTRAL_STATISTICS, FATIGUE_JASA_STATISTICS
 from pattern_parser import pattern_parser
-from plots.interactive import plot_fatigue_amplitude_interactive
-from plots.static import plot_fatigue_amplitude
+from plots.interactive import plot_fatigue_amplitude_interactive, plot_fatigue_jasa_interactive
+from plots.static import plot_fatigue_amplitude, plot_fatigue_jasa
 from processing import compute_sliding_window_fatigue, load_csv, trim_edges, fit_robust_trend
 from plots import plot_fatigue_spectral_interactive, plot_fatigue_spectral
 
@@ -260,9 +259,10 @@ class FatigueView(QWidget):
             self.current_fatigue_fig = plot_fatigue_amplitude(self.fatigue_data)
 
         elif view == "jasa_diagram":
-            label = QLabel("hehe")
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.plot_inner.addWidget(label)
+            chart_widget = plot_fatigue_jasa_interactive(self.fatigue_data)
+            chart_widget.setMinimumHeight(550)
+            self.plot_inner.addWidget(chart_widget)
+            self.current_fatigue_fig = plot_fatigue_jasa(self.fatigue_data)
         self._update_stats()
 
     def _update_stats(self):
@@ -275,11 +275,12 @@ class FatigueView(QWidget):
             self.stats_layout.addWidget(QLabel("Load a file to see fatigue metrics"))
             return
 
-        stats_list = (
-            FATIGUE_AMPLITUDE_STATISTICS
-            if self.current_view == "amplitude_trends"
-            else FATIGUE_SPECTRAL_STATISTICS
-        )
+        if self.current_view == "amplitude_trends":
+            stats_list = FATIGUE_AMPLITUDE_STATISTICS
+        elif self.current_view == "jasa_diagram":
+            stats_list = FATIGUE_JASA_STATISTICS
+        else:
+            stats_list = FATIGUE_SPECTRAL_STATISTICS
 
         for label_text, calc_fn in stats_list:
             val_str = calc_fn(self.fatigue_data, fit_robust_trend)

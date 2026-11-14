@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from config import FS
-from processing import fit_robust_trend
+from processing import fit_robust_trend, compute_jasa_data
 
 
 # single file
@@ -263,6 +263,62 @@ def plot_fatigue_amplitude(df_fatigue):
     axes[1].set_xlabel("time [s]")
     axes[1].legend(loc="upper right")
     axes[1].grid(True, linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    return fig
+
+def plot_fatigue_jasa(df_fatigue):
+    fig, ax = plt.subplots(figsize=(8, 6))
+    jasa = compute_jasa_data(df_fatigue, n_stages=4)
+
+    if jasa is None:
+        return fig
+
+    scale = 1000.0
+    unit_x = "µV/s"
+
+    all_rms_slopes = [jasa["rms_slope"]] + [s["rms_slope"] for s in jasa["stages"]]
+    xs = [s * scale for s in all_rms_slopes]
+    ys = [jasa["mdf_slope"]] + [s["mdf_slope"] for s in jasa["stages"]]
+    max_x = max(max(abs(x) for x in xs) * 1.35, 1.0)
+    max_y = max(max(abs(y) for y in ys) * 1.35, 0.2)
+
+    ax.set_xlim(-max_x, max_x)
+    ax.set_ylim(-max_y, max_y)
+
+    ax.axvspan(0, max_x, ymin=0.5, ymax=1.0, color='#add8e6', alpha=0.25, zorder=0)
+    ax.axvspan(-max_x, 0, ymin=0.5, ymax=1.0, color='#90ee90', alpha=0.25, zorder=0)
+    ax.axvspan(-max_x, 0, ymin=0.0, ymax=0.5, color='#d3d3d3', alpha=0.25, zorder=0)
+    ax.axvspan(0, max_x, ymin=0.0, ymax=0.5, color='#ffcc99', alpha=0.30, zorder=0)
+
+    ax.axhline(0, color='black', linewidth=1.1, zorder=1)
+    ax.axvline(0, color='black', linewidth=1.1, zorder=1)
+    ax.grid(True, linestyle="--", alpha=0.4, zorder=1)
+
+    ax.text(max_x * 0.94, max_y * 0.90, "Force Increase\n(+RMS, +MDF)", ha='right', va='top', fontsize=9, color='black')
+    ax.text(-max_x * 0.94, max_y * 0.90, "Recovery\n(-RMS, +MDF)", ha='left', va='top', fontsize=9, color='black')
+    ax.text(-max_x * 0.94, -max_y * 0.90, "Force Decrease\n(-RMS, -MDF)", ha='left', va='bottom', fontsize=9, color='black')
+    ax.text(max_x * 0.94, -max_y * 0.90, "MUSCLE FATIGUE\n(+RMS, -MDF)", ha='right', va='bottom', fontsize=9, color='black')
+
+    if jasa["stages"]:
+        sx = [s["rms_slope"] * scale for s in jasa["stages"]]
+        sy = [s["mdf_slope"] for s in jasa["stages"]]
+        ax.plot(sx, sy, color='#2980b9', linestyle='--', marker='o', markersize=7, linewidth=1.5, label='Stages (1→4)', zorder=3)
+        for s in jasa["stages"]:
+            ax.annotate(s["label"], (s["rms_slope"] * scale, s["mdf_slope"]),
+                        textcoords="offset points", xytext=(0, 8), ha='center', fontsize=8, color='#1f618d')
+
+    gx = jasa["rms_slope"] * scale
+    gy = jasa["mdf_slope"]
+    ax.scatter([gx], [gy], color='#e74c3c', edgecolor='black', s=110, marker='X', zorder=5,
+               label=f"Overall ({jasa['quadrant']})")
+    ax.annotate("Overall", (gx, gy), textcoords="offset points", xytext=(0, -14),
+                ha='center', fontsize=8.5, fontweight='bold', color='#c0392b')
+
+    ax.set_title("Joint Analysis of Spectrum and Amplitude (JASA)")
+    ax.set_xlabel(f"Amplitude Trend: RMS Slope [{unit_x}]")
+    ax.set_ylabel("Spectral Trend: MDF Slope [Hz/s]")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
 
     plt.tight_layout()
     return fig

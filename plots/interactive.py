@@ -2,7 +2,8 @@ import numpy as np
 import pyqtgraph as pg
 from config import FS
 from plots.utils import _add_active_regions
-from processing import fit_robust_trend
+from processing import fit_robust_trend, compute_jasa_data
+
 
 # single file
 
@@ -322,5 +323,79 @@ def plot_fatigue_amplitude_interactive(df_fatigue):
     p2.plot(t, line_mav / 1000.0, pen=pg.mkPen('r', width=2, style=pg.QtCore.Qt.PenStyle.DashLine))
 
     p2.setXLink(p1)
+
+    return win
+
+def plot_fatigue_jasa_interactive(df_fatigue):
+    win = pg.GraphicsLayoutWidget()
+    jasa = compute_jasa_data(df_fatigue, n_stages=4)
+
+    p = win.addPlot(title="Joint Analysis of Spectrum and Amplitude (JASA)")
+    p.showGrid(x=True, y=True, alpha=0.3)
+
+    if jasa is None:
+        return win
+
+    scale = 1000.0
+    unit_x = "µV/s"
+
+    p.setLabel('bottom', f"Amplitude Trend: RMS Slope ({unit_x})")
+    p.setLabel('left', "Spectral Trend: MDF Slope (Hz/s)")
+    p.getAxis('left').enableAutoSIPrefix(False)
+
+    all_rms_slopes = [jasa["rms_slope"]] + [s["rms_slope"] for s in jasa["stages"]]
+    xs = [s * scale for s in all_rms_slopes]
+    ys = [jasa["mdf_slope"]] + [s["mdf_slope"] for s in jasa["stages"]]
+    max_x = max(max(abs(x) for x in xs) * 1.35, 1.0)
+    max_y = max(max(abs(y) for y in ys) * 1.35, 0.2)
+    p.setXRange(-max_x, max_x, padding=0)
+    p.setYRange(-max_y, max_y, padding=0)
+
+    quadrant_boxes = [
+        (0, 0, max_x, max_y, (173, 216, 230, 65)),
+        (-max_x, 0, max_x, max_y, (144, 238, 144, 65)),
+        (-max_x, -max_y, max_x, max_y, (211, 211, 211, 65)),
+        (0, -max_y, max_x, max_y, (255, 204, 153, 75)),
+    ]
+    for rx, ry, rw, rh, rgba in quadrant_boxes:
+        rect = pg.QtWidgets.QGraphicsRectItem(rx, ry, rw, rh)
+        rect.setPen(pg.mkPen(None))
+        rect.setBrush(pg.mkBrush(*rgba))
+        rect.setZValue(-10)
+        p.addItem(rect)
+
+    p.addLine(x=0, pen=pg.mkPen('k', width=1.2))
+    p.addLine(y=0, pen=pg.mkPen('k', width=1.2))
+
+    quadrants = [
+        (max_x * 0.95, max_y * 0.92, "Force Increase\n(+RMS, +MDF)", (1, 0), 'black'),
+        (-max_x * 0.95, max_y * 0.92, "Recovery\n(-RMS, +MDF)", (0, 0), 'black'),
+        (-max_x * 0.95, -max_y * 0.92, "Force Decrease\n(-RMS, -MDF)", (0, 1), 'black'),
+        (max_x * 0.95, -max_y * 0.92, "MUSCLE FATIGUE\n(+RMS, -MDF)", (1, 1), 'black'),
+    ]
+    for qx, qy, text, anchor, color in quadrants:
+        lbl = pg.TextItem(text=text, anchor=anchor, color=color)
+        p.addItem(lbl)
+        lbl.setPos(qx, qy)
+
+    if jasa["stages"]:
+        sx = [s["rms_slope"] * scale for s in jasa["stages"]]
+        sy = [s["mdf_slope"] for s in jasa["stages"]]
+        p.plot(sx, sy, pen=pg.mkPen('#2980b9', width=2, style=pg.QtCore.Qt.PenStyle.DashLine),
+               symbol='o', symbolSize=9, symbolBrush='#3498db')
+
+        for s in jasa["stages"]:
+            st_lbl = pg.TextItem(text=s["label"], anchor=(0.5, 1.3), color='#1f618d')
+            p.addItem(st_lbl)
+            st_lbl.setPos(s["rms_slope"] * scale, s["mdf_slope"])
+
+    gx = jasa["rms_slope"] * scale
+    gy = jasa["mdf_slope"]
+    p.plot([gx], [gy], pen=None, symbol='x', symbolSize=14,
+           symbolBrush='#e74c3c', symbolPen=pg.mkPen('k', width=1.2))
+
+    global_lbl = pg.TextItem(text="Overall", anchor=(0.5, -0.4), color='#c0392b')
+    p.addItem(global_lbl)
+    global_lbl.setPos(gx, gy)
 
     return win

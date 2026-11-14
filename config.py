@@ -85,6 +85,26 @@ FATIGUE_AMPLITUDE_STATISTICS = [
     ("MAV Δ (trend)", lambda df, fit: _delta_str(df, fit, "MAV")),
 ]
 
+def _jasa_state_str(df, fit):
+    if len(df) < 3:
+        return "—"
+    rms_s, _ = fit(df["time"].values, df["RMS"].values)
+    mdf_s, _ = fit(df["time"].values, df["MDF"].values)
+    if rms_s >= 0 and mdf_s < 0:
+        return "Muscle Fatigue"
+    elif rms_s >= 0 and mdf_s >= 0:
+        return "Force Increase"
+    elif rms_s < 0 and mdf_s >= 0:
+        return "Recovery"
+    return "Force Decrease"
+
+
+FATIGUE_JASA_STATISTICS = [
+    ("Dominant state", lambda df, fit: _jasa_state_str(df, fit)),
+    ("RMS Slope", lambda df, fit: _trend_str(df, fit, "RMS", auto_si=True)),
+    ("MDF Slope", lambda df, fit: _trend_str(df, fit, "MDF")),
+]
+
 VIEW_NAMES = {
     "raw": "raw_vs_filtered",
     "rectified": "rectified",

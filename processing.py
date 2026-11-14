@@ -275,3 +275,45 @@ def fit_robust_trend(x, y):
     slope, intercept, _, _ = theilslopes(y, x)
     line_y = slope * x + intercept
     return slope, line_y
+
+def classify_jasa_quadrant(rms_slope, mdf_slope):
+    if rms_slope >= 0 and mdf_slope < 0:
+        return "Muscle Fatigue"
+    elif rms_slope >= 0 and mdf_slope >= 0:
+        return "Force Increase"
+    elif rms_slope < 0 and mdf_slope >= 0:
+        return "Recovery"
+    else:
+        return "Force Decrease"
+
+
+def compute_jasa_data(df_fatigue, n_stages=4):
+    if df_fatigue is None or len(df_fatigue) < 3:
+        return None
+
+    t = df_fatigue["time"].values
+    rms_slope, _ = fit_robust_trend(t, df_fatigue["RMS"].values)
+    mdf_slope, _ = fit_robust_trend(t, df_fatigue["MDF"].values)
+
+    stages = []
+    index_chunks = np.array_split(np.arange(len(df_fatigue)), n_stages)
+    for idx, idx_chunk in enumerate(index_chunks):
+        if len(idx_chunk) < 3:
+            continue
+        chunk = df_fatigue.iloc[idx_chunk]
+        ct = chunk["time"].values
+        s_rms, _ = fit_robust_trend(ct, chunk["RMS"].values)
+        s_mdf, _ = fit_robust_trend(ct, chunk["MDF"].values)
+        stages.append({
+            "stage": idx + 1,
+            "rms_slope": s_rms,
+            "mdf_slope": s_mdf,
+            "label": f"Stage {idx + 1}"
+        })
+
+    return {
+        "rms_slope": rms_slope,
+        "mdf_slope": mdf_slope,
+        "quadrant": classify_jasa_quadrant(rms_slope, mdf_slope),
+        "stages": stages,
+    }
