@@ -190,16 +190,20 @@ def plot_compare_feature_trend(features_a, features_b, feature_name="RMS"):
 
     if features_a is not None and not features_a.empty and feature_name in features_a.columns:
         x_a = np.arange(1, len(features_a) + 1)
-        ax.plot(x_a, features_a[feature_name].values, linestyle="None", marker='o', markersize=7, color='blue', markeredgecolor='black', markeredgewidth=0.5, label='File A')
+        y_a = features_a[feature_name].values
+        ax.plot(x_a, y_a, linestyle='--', linewidth=1.2, marker='o', markersize=6,
+                color='blue', markeredgecolor='black', markeredgewidth=0.5, label='File A')
 
     if features_b is not None and not features_b.empty and feature_name in features_b.columns:
         x_b = np.arange(1, len(features_b) + 1)
-        ax.plot(x_b, features_b[feature_name].values, linestyle="None", marker='o', markersize=7, color='red', markeredgecolor='black', markeredgewidth=0.5, label='File B')
+        y_b = features_b[feature_name].values
+        ax.plot(x_b, y_b, linestyle='--', linewidth=1.2, marker='o', markersize=6,
+                color='red', markeredgecolor='black', markeredgewidth=0.5, label='File B')
 
     ax.set_title(f"Contraction-by-Contraction Values: {feature_name}")
     ax.set_xlabel("contraction id")
     ax.set_ylabel(f"{feature_name}{unit_str}")
-    ax.legend()
+    ax.legend(loc="upper right", fontsize=9)
     ax.grid(True, linestyle="--", alpha=0.4)
 
     plt.tight_layout()
