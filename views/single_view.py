@@ -341,7 +341,7 @@ class SingleView(QWidget):
             info = self.parsed_info
 
             view_str = VIEW_NAMES.get(self.current_view, self.current_view)
-            limb_str = info.get('limb_key', info['limb'])
+            limb_str = f"{info['limb'].replace(' ', '_')}_limb" if "limb" not in info['limb'] else info['limb'].replace(' ', '_')
             exercise_str = info.get('exercise_key', info['exercise'])
 
             if info.get('exercise_variant') is not None:

@@ -295,7 +295,7 @@ class FatigueView(QWidget):
             try:
                 info = self.parsed_info
                 participant = info['participant']
-                limb_str = info.get('limb_key', info['limb'])
+                limb_str = f"{info['limb'].replace(' ', '_')}_limb" if "limb" not in info['limb'] else info['limb'].replace(' ', '_')
                 signal_type = info['signal_type']
 
                 ex = info.get('exercise_key', info['exercise'])

@@ -487,7 +487,7 @@ class CompareView(QWidget):
                 info_b = pattern_parser(self.path_b)
 
                 participant = info_a['participant']
-                limb_str = info_a.get('limb_key', info_a['limb'])
+                limb_str = f"{info_a['limb'].replace(' ', '_')}_limb" if "limb" not in info_a['limb'] else info_a['limb'].replace(' ', '_')
                 signal_type = info_a['signal_type']
 
                 ex_a = info_a.get('exercise_key', info_a['exercise'])
