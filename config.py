@@ -40,22 +40,28 @@ STATISTICS = {
     ],
 }
 
-COMPARE_STATISTICS = [
-    ("Contractions A / B",
-     lambda prof_a, prof_b: f"{len(prof_a['all_signals'])} / {len(prof_b['all_signals'])}" if prof_a and prof_b else "—"),
+def _comp_amp_pair(val_a, val_b):
+    if abs(val_a) < 1.0 and abs(val_b) < 1.0:
+        return f"{val_a * 1000.0:.1f} / {val_b * 1000.0:.1f} µV"
+    return f"{val_a:.3f} / {val_b:.3f} mV"
 
-    ("Profile Peak RMS A / B",
-     lambda prof_a, prof_b: f"{prof_a['mean'].max() * 1000:.1f} / {prof_b['mean'].max() * 1000:.1f} µV" if prof_a and prof_b else "—"),
 
-    ("Profile Mean Env A / B",
-     lambda prof_a, prof_b: f"{prof_a['mean'].mean() * 1000:.1f} / {prof_b['mean'].mean() * 1000:.1f} µV" if prof_a and prof_b else "—"),
-
-    ("Profile Peak Progress",
-     lambda prof_a, prof_b: f"{prof_a['x_common'][prof_a['mean'].argmax()]:.0f}% / {prof_b['x_common'][prof_b['mean'].argmax()]:.0f}%" if prof_a and prof_b else "—"),
-
-    ("Profile Peak Change",
-     lambda prof_a, prof_b: f"{((prof_b['mean'].max() - prof_a['mean'].max()) / prof_a['mean'].max() * 100):+.1f}%" if prof_a and prof_b else "—"),
-]
+COMPARE_STATISTICS = {
+    "compare_onset": [
+        ("Contractions A / B",
+         lambda emg_a, emg_b, fa, fb, pa, pb: f"{len(fa)} / {len(fb)}" if fa is not None and fb is not None else "—"),
+    ],
+    "overlay_ensemble": [
+        ("Profile Peak RMS A / B",
+         lambda emg_a, emg_b, fa, fb, pa, pb: _comp_amp_pair(pa['mean'].max(), pb['mean'].max()) if pa and pb else "—"),
+        ("Profile Mean Env A / B",
+         lambda emg_a, emg_b, fa, fb, pa, pb: _comp_amp_pair(pa['mean'].mean(), pb['mean'].mean()) if pa and pb else "—"),
+        ("Profile Peak Progress",
+         lambda emg_a, emg_b, fa, fb, pa, pb: f"{pa['x_common'][pa['mean'].argmax()]:.0f}% / {pb['x_common'][pb['mean'].argmax()]:.0f}%" if pa and pb else "—"),
+        ("Profile Peak Change",
+         lambda emg_a, emg_b, fa, fb, pa, pb: f"{((pb['mean'].max() - pa['mean'].max()) / pa['mean'].max() * 100):+.1f}%" if pa and pb else "—"),
+    ],
+}
 
 def _trend_str(df, fit, col, auto_si=False):
     if len(df) < 3:

@@ -381,6 +381,7 @@ class CompareView(QWidget):
 
             self.current_compare_fig = plot_compare_feature_trend(self.features_a, self.features_b,
                                                                   feature_name=curr_feat)
+        self._update_compare_stats()
 
     def _on_feature_changed(self, feature_name):
         self.selected_feature = feature_name
@@ -399,6 +400,14 @@ class CompareView(QWidget):
         )
 
     def _update_compare_stats(self):
+        curr_view = getattr(self, 'current_compare_view', 'compare_onset')
+
+        if curr_view == "feature_comparison":
+            self.comp_stats_group.setVisible(False)
+            return
+
+        self.comp_stats_group.setVisible(True)
+
         while self.comp_stats_layout.count():
             item = self.comp_stats_layout.takeAt(0)
             if item.widget():
@@ -409,16 +418,18 @@ class CompareView(QWidget):
                     if sub.widget():
                         sub.widget().deleteLater()
 
-        if not self.contractions_a or not self.contractions_b:
+        if self.emg_a is None or self.emg_b is None:
             self.comp_stats_layout.addWidget(QLabel("load both files to see statistics"))
             return
 
-        prof_a = ensemble_averaging(self.contractions_a)
-        prof_b = ensemble_averaging(self.contractions_b)
+        prof_a = ensemble_averaging(self.contractions_a) if self.contractions_a else None
+        prof_b = ensemble_averaging(self.contractions_b) if self.contractions_b else None
 
-        for label, fn in COMPARE_STATISTICS:
+        stats_list = COMPARE_STATISTICS.get(curr_view, [])
+
+        for label, fn in stats_list:
             try:
-                val_str = fn(prof_a, prof_b)
+                val_str = fn(self.emg_a, self.emg_b, self.features_a, self.features_b, prof_a, prof_b)
             except Exception:
                 val_str = "—"
 
