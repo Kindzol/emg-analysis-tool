@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 
-from config import STATISTICS, VIEW_NAMES, K
+from config import STATISTICS, VIEW_NAMES, K, default_k_for_exercise
 from pattern_parser import pattern_parser
 from processing import process_file
 from plots import (
@@ -159,6 +159,9 @@ class SingleView(QWidget):
         self.current_filepath = path
         self._log(f"loading: {path}")
         self.save_btn.setEnabled(True)
+        info = pattern_parser(path)
+        self.parsed_info = info
+        default_k = default_k_for_exercise(info["exercise_key"])
 
         self.k_spin.setEnabled(True)
         self.min_dur_spin.setEnabled(True)
@@ -169,7 +172,7 @@ class SingleView(QWidget):
         self.min_dur_spin.blockSignals(True)
         self.min_gap_spin.blockSignals(True)
 
-        self.k_spin.setValue(K)
+        self.k_spin.setValue(default_k)
         self.min_dur_spin.setValue(150)
         if "przysiad" in path.lower():
             self.min_gap_spin.setValue(300)
@@ -191,15 +194,12 @@ class SingleView(QWidget):
             self._log(f"removed {removed} rows of padding, {len(self.emg)} rows remaining")
             self._log("done.")
 
-            info = pattern_parser(path)
             self.file_label.setText(
                 f"Patient: {info['participant']} "
                 f"\nLimb: {info['limb']}  "
                 f"\nSignal type: {info['signal_type']}  "
                 f"\nType of exercise: {info['exercise']}"
             )
-            self.parsed_info = info
-
             for btn in self.nav_buttons.values():
                 btn.setEnabled(True)
 
@@ -242,7 +242,10 @@ class SingleView(QWidget):
         self.min_dur_spin.blockSignals(True)
         self.min_gap_spin.blockSignals(True)
 
-        self.k_spin.setValue(K)
+        default_k = default_k_for_exercise(
+            self.parsed_info["exercise_key"] if self.parsed_info else None
+        )
+        self.k_spin.setValue(default_k)
         self.min_dur_spin.setValue(150)
 
         if "przysiad" in self.current_filepath.lower():

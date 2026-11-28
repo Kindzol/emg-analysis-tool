@@ -28,7 +28,7 @@ def load_csv(filepath):
 # bandpass 20–450 Hz keeps only the real EMG signal
 # notch at 50 Hz removes electrical noise from the power grid
 
-# FS = 1000 from config file, I NEED TO CHECK THIS VALUE, BECAUSE IT IS NOT MENTIONED IN THE DATASET
+# FS = 1000 from config file
 
 
 def bandpass_filter(signal, lowcut=20, highcut=450, fs=FS, order=4):

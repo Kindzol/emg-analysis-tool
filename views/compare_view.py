@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 
-from config import K, COMPARE_STATISTICS
+from config import K, SQUAT_K, COMPARE_STATISTICS, default_k_for_exercise
 from pattern_parser import pattern_parser
 from processing import process_file, ensemble_averaging
 from plots import (
@@ -234,8 +234,14 @@ class CompareView(QWidget):
         self._log(f"Onset parameters link: {'Enabled' if checked else 'Disabled'}")
 
         if not checked:
-            self.k_spin_a.setValue(self.k_spin_common.value())
-            self.k_spin_b.setValue(self.k_spin_common.value())
+            self.k_spin_a.setValue(
+                default_k_for_exercise(self.info_a["exercise_key"])
+                if getattr(self, "info_a", None) else self.k_spin_common.value()
+            )
+            self.k_spin_b.setValue(
+                default_k_for_exercise(self.info_b["exercise_key"])
+                if getattr(self, "info_b", None) else self.k_spin_common.value()
+            )
 
             self.dur_spin_a.setValue(self.dur_spin_common.value())
             self.dur_spin_b.setValue(self.dur_spin_common.value())
@@ -293,10 +299,12 @@ class CompareView(QWidget):
 
             if target == "A":
                 self.path_a = path
+                self.info_a = info
                 self.file_a_label.setText(label_text)
                 self._log(f"Loaded File A: {filename}")
             else:
                 self.path_b = path
+                self.info_b = info
                 self.file_b_label.setText(label_text)
                 self._log(f"Loaded File B: {filename}")
 
@@ -305,18 +313,35 @@ class CompareView(QWidget):
             self.comp_reset_params_btn.setEnabled(True)
 
             gap_val = 300 if "przysiad" in path.lower() else 100
+            default_k = default_k_for_exercise(info["exercise_key"])
 
             self.k_spin_common.blockSignals(True)
             self.dur_spin_common.blockSignals(True)
             self.gap_spin_common.blockSignals(True)
 
-            self.k_spin_common.setValue(K)
+            loaded_infos = [
+                getattr(self, info_name, None)
+                for info_name in ("info_a", "info_b")
+                if getattr(self, info_name, None)
+            ]
+            common_k = (
+                SQUAT_K if all(
+                    default_k_for_exercise(loaded_info["exercise_key"]) != K
+                    for loaded_info in loaded_infos
+                ) else K
+            )
+            self.k_spin_common.setValue(common_k)
             self.dur_spin_common.setValue(150)
             self.gap_spin_common.setValue(gap_val)
 
             self.k_spin_common.blockSignals(False)
             self.dur_spin_common.blockSignals(False)
             self.gap_spin_common.blockSignals(False)
+
+            target_k_spin = self.k_spin_a if target == "A" else self.k_spin_b
+            target_k_spin.blockSignals(True)
+            target_k_spin.setValue(default_k)
+            target_k_spin.blockSignals(False)
 
             self._reprocess_compare_files()
 
@@ -446,20 +471,40 @@ class CompareView(QWidget):
                 (hasattr(self, 'path_b') and self.path_b and "przysiad" in self.path_b.lower()):
             default_gap = 300
 
+        loaded_infos = [
+            getattr(self, info_name, None)
+            for info_name in ("info_a", "info_b")
+            if getattr(self, info_name, None)
+        ]
+        default_k = (
+            SQUAT_K
+            if loaded_infos and all(
+                default_k_for_exercise(info["exercise_key"]) != K
+                for info in loaded_infos
+            )
+            else K
+        )
+
         for spin in [self.k_spin_common, self.dur_spin_common, self.gap_spin_common,
                      self.k_spin_a, self.dur_spin_a, self.gap_spin_a,
                      self.k_spin_b, self.dur_spin_b, self.gap_spin_b]:
             spin.blockSignals(True)
 
-        self.k_spin_common.setValue(K)
+        self.k_spin_common.setValue(default_k)
         self.dur_spin_common.setValue(150)
         self.gap_spin_common.setValue(default_gap)
 
-        self.k_spin_a.setValue(K)
+        self.k_spin_a.setValue(
+            default_k_for_exercise(self.info_a["exercise_key"])
+            if getattr(self, "info_a", None) else K
+        )
         self.dur_spin_a.setValue(150)
         self.gap_spin_a.setValue(default_gap)
 
-        self.k_spin_b.setValue(K)
+        self.k_spin_b.setValue(
+            default_k_for_exercise(self.info_b["exercise_key"])
+            if getattr(self, "info_b", None) else K
+        )
         self.dur_spin_b.setValue(150)
         self.gap_spin_b.setValue(default_gap)
 
