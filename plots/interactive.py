@@ -216,26 +216,40 @@ def plot_compare_feature_trend_interactive(features_a, features_b, feature_name=
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle(f"Feature Comparison ({feature_name})")
 
-    unit_str = "Hz" if feature_name in ["MNF", "MDF"] else ("mV" if feature_name in ["RMS", "MAV", "WL"] else "")
+    amplitude_feature = feature_name in ["RMS", "MAV", "WL"]
+    unit_str = "Hz" if feature_name in ["MNF", "MDF"] else ("mV" if amplitude_feature else "")
+    value_scale = 1.0
+
+    if amplitude_feature:
+        available_values = [
+            features[feature_name].to_numpy()
+            for features in (features_a, features_b)
+            if features is not None and not features.empty and feature_name in features.columns
+        ]
+        if available_values:
+            finite_values = np.concatenate(available_values)
+            finite_values = finite_values[np.isfinite(finite_values)]
+            if finite_values.size and np.max(np.abs(finite_values)) < 1.0:
+                unit_str = "µV"
+                value_scale = 1000.0
 
     p = win.addPlot(title=f"Contraction-by-Contraction Values: {feature_name}")
     p.setLabel('left', feature_name, units=unit_str)
     p.setLabel('bottom', 'contraction id')
-    if unit_str == "":
-        p.getAxis('left').enableAutoSIPrefix(False)
+    p.getAxis('left').enableAutoSIPrefix(False)
     p.addLegend(offset=(-10, 10))
     p.showGrid(x=True, y=True, alpha=0.3)
 
     if features_a is not None and not features_a.empty and feature_name in features_a.columns:
         x_a = np.arange(1, len(features_a) + 1)
-        y_a = features_a[feature_name].values
+        y_a = features_a[feature_name].values * value_scale
         pen_a = pg.mkPen(color='b', width=1.5, style=pg.QtCore.Qt.PenStyle.DashLine)
         p.plot(x_a, y_a, pen=pen_a, symbol='o', symbolSize=8, symbolBrush='b',
                symbolPen=pg.mkPen('k', width=0.5), name="File A")
 
     if features_b is not None and not features_b.empty and feature_name in features_b.columns:
         x_b = np.arange(1, len(features_b) + 1)
-        y_b = features_b[feature_name].values
+        y_b = features_b[feature_name].values * value_scale
         pen_b = pg.mkPen(color='r', width=1.5, style=pg.QtCore.Qt.PenStyle.DashLine)
         p.plot(x_b, y_b, pen=pen_b, symbol='o', symbolSize=8, symbolBrush='r',
                symbolPen=pg.mkPen('k', width=0.5), name="File B")
