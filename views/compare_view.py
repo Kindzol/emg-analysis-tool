@@ -1,3 +1,5 @@
+"""Side-by-side EMG comparison and feature-analysis view."""
+
 import os
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
@@ -18,7 +20,10 @@ from tables import create_feature_comparison_table
 
 
 class CompareView(QWidget):
+    """Provide controls and plots for comparing two EMG recordings."""
+
     def __init__(self, main_window):
+        """Initialize comparison state and build the user interface."""
         super().__init__()
         self.main_window = main_window
 
@@ -29,6 +34,7 @@ class CompareView(QWidget):
         self._init_ui()
 
     def _init_ui(self):
+        """Build file selectors, onset controls, plots, and statistics."""
         root_layout = QHBoxLayout(self)
         root_layout.setContentsMargins(12, 12, 12, 12)
         root_layout.setSpacing(12)
@@ -225,10 +231,12 @@ class CompareView(QWidget):
         root_layout.addLayout(right, stretch=1)
 
     def _log(self, text):
+        """Append a message to the comparison activity log."""
         self.log.append(text)
         self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
 
     def _on_link_onset_toggled(self, checked):
+        """Switch between shared and independent onset parameters."""
         self.common_onset_widget.setVisible(checked)
         self.split_onset_widget.setVisible(not checked)
         self._log(f"Onset parameters link: {'Enabled' if checked else 'Disabled'}")
@@ -252,6 +260,7 @@ class CompareView(QWidget):
         self._reprocess_compare_files()
 
     def _reprocess_compare_files(self):
+        """Reprocess both loaded files with their active onset parameters."""
         if not hasattr(self, 'path_a') or not hasattr(self, 'path_b'):
             return
 
@@ -288,6 +297,7 @@ class CompareView(QWidget):
             print(f"Error reprocessing compare files: {e}")
 
     def _load_compare_file(self, target):
+        """Load and process an EMG file into comparison slot A or B."""
         path, _ = QFileDialog.getOpenFileName(self, f"Open CSV for File {target}", "", "CSV files (*.csv)")
         if not path:
             return
@@ -350,6 +360,7 @@ class CompareView(QWidget):
             print(f"Error loading compare file {target}: {e}")
 
     def _switch_compare_view(self, view):
+        """Render the selected comparison plot or feature table."""
         self.current_compare_view = view
         self.comp_save_btn.setEnabled(True)
 
@@ -409,6 +420,7 @@ class CompareView(QWidget):
         self._update_compare_stats()
 
     def _on_feature_changed(self, feature_name):
+        """Update the trend plot after selecting a different feature."""
         self.selected_feature = feature_name
 
         new_trend = plot_compare_feature_trend_interactive(self.features_a, self.features_b, feature_name=feature_name)
@@ -425,6 +437,7 @@ class CompareView(QWidget):
         )
 
     def _update_compare_stats(self):
+        """Refresh comparison statistics for the active view."""
         curr_view = getattr(self, 'current_compare_view', 'compare_onset')
 
         if curr_view == "feature_comparison":
@@ -466,6 +479,7 @@ class CompareView(QWidget):
             self.comp_stats_layout.addLayout(row)
 
     def _reset_compare_onset_params(self):
+        """Restore default onset parameters for both comparison files."""
         default_gap = 100
         if (hasattr(self, 'path_a') and self.path_a and "przysiad" in self.path_a.lower()) or \
                 (hasattr(self, 'path_b') and self.path_b and "przysiad" in self.path_b.lower()):
@@ -522,6 +536,7 @@ class CompareView(QWidget):
         self._reprocess_compare_files()
 
     def _save_compare_plot(self):
+        """Save the current comparison plot to disk."""
         if not hasattr(self, 'current_compare_fig') or self.current_compare_fig is None:
             self._log("No active plot to save.")
             return

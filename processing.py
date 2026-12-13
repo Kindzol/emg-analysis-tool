@@ -1,3 +1,5 @@
+"""This module contains the core signal processing functions for the EMG analysis tool."""
+
 import numpy as np
 import pandas as pd
 from scipy.signal import butter, filtfilt, iirnotch
@@ -6,6 +8,14 @@ from config import FS, K, WINDOW_MS, TRIM_PERCENT
 
 
 def load_csv(filepath):
+    """Load a CSV and return the two relevant EMG columns.
+
+    Args:
+        filepath: Path to an EMG CSV file.
+
+    Returns:
+        A tuple containing the cleaned dataframe and number of removed rows.
+    """
     df = pd.read_csv(filepath)
 
     # extracting only emg columns: "emg smp0" and "emg val0", because next chanel was always equal to 0
@@ -32,16 +42,19 @@ def load_csv(filepath):
 
 
 def bandpass_filter(signal, lowcut=20, highcut=450, fs=FS, order=4):
+    """Apply a zero-phase Butterworth bandpass filter."""
     b, a = butter(order, [lowcut, highcut], btype="band", fs=fs)
     return filtfilt(b, a, signal) # no shift in filtfilt
 
 
 def notch_filter(signal, freq=50, fs=FS, quality=30):
+    """Apply a zero-phase notch filter to remove line noise."""
     b, a = iirnotch(freq, quality, fs)
     return filtfilt(b, a, signal)
 
 
 def apply_filters(emg):
+    """Bandpass and notch-filter EMG data, then add rectified values."""
     raw = emg["emg value"].values
     filtered = bandpass_filter(raw)
     filtered = notch_filter(filtered)
@@ -53,6 +66,7 @@ def apply_filters(emg):
 
 
 def merge_close_events(active_mask, min_gap_ms=100, fs=FS):
+    """Close short inactive gaps in a binary activity mask."""
     if min_gap_ms <= 0:
         return active_mask
 
@@ -73,6 +87,7 @@ def merge_close_events(active_mask, min_gap_ms=100, fs=FS):
 
 # onset detection - rms-based
 def onset_detection(emg, k=K, min_gap_ms=100):
+    """Detect contractions from an RMS envelope and threshold."""
     window = int(WINDOW_MS * FS / 1000)# number of samples in the window
 
     rms = (emg["emg rectified"].pow(2) .rolling(window=window, center=True).mean().apply(np.sqrt))
@@ -88,6 +103,7 @@ def onset_detection(emg, k=K, min_gap_ms=100):
 
 
 def get_contractions(emg, min_duration=150, trim_percent=TRIM_PERCENT):
+    """Extract active signal segments and mark their trimmed regions."""
     # trim 10% from the start and end of each contraction
     contractions = []
     active = emg["active"].values
@@ -119,6 +135,7 @@ def get_contractions(emg, min_duration=150, trim_percent=TRIM_PERCENT):
 
 
 def time_domain_features(contraction_df):
+    """Calculate RMS, MAV, ZCR, WL, and duration features."""
     signal = contraction_df["emg filtered"].values
     length = len(signal)
 
@@ -136,6 +153,7 @@ def time_domain_features(contraction_df):
     }
 
 def frequency_domain_features(contraction_df, fs=FS):
+    """Calculate mean and median frequency features with a Fourier spectrum."""
     signal = contraction_df["emg filtered"].values
 
     # fourier my love
@@ -166,6 +184,7 @@ def frequency_domain_features(contraction_df, fs=FS):
 
 
 def process_file(filepath, k=K, min_duration=150, min_gap_ms=100):
+    """Run the complete processing pipeline for one EMG file."""
     emg, removed = load_csv(filepath)
 
     emg = apply_filters(emg)
@@ -184,6 +203,7 @@ def process_file(filepath, k=K, min_duration=150, min_gap_ms=100):
 
 
 def ensemble_averaging(contractions, num_points=100):
+    """Normalize and average contraction envelopes onto a common scale."""
     if not contractions:
         return None
 
@@ -223,6 +243,7 @@ def ensemble_averaging(contractions, num_points=100):
 # so we move a window of a given size (in seconds) over the entire signal, with a given step
 
 def compute_sliding_window_fatigue(emg_df, window_sec=1.0, overlap=0.5, fs=FS):
+    """Compute time- and frequency-domain features in sliding windows."""
     if "emg filtered" in emg_df.columns:
         signal_df = emg_df
     else:
@@ -254,6 +275,7 @@ def compute_sliding_window_fatigue(emg_df, window_sec=1.0, overlap=0.5, fs=FS):
 
 
 def trim_edges(df, start_sec=3.0, end_sec=3.0):
+    """Remove time intervals from both ends of fatigue feature data."""
     if df.empty:
         return df
 
@@ -269,6 +291,7 @@ def trim_edges(df, start_sec=3.0, end_sec=3.0):
 
 
 def fit_robust_trend(x, y):
+    """Fit a Theil-Sen trend and return its slope and fitted line."""
     if len(x) < 3:
         return 0.0, y
 
@@ -277,6 +300,7 @@ def fit_robust_trend(x, y):
     return slope, line_y
 
 def classify_jasa_quadrant(rms_slope, mdf_slope):
+    """Classify RMS and MDF slope signs into a JASA quadrant."""
     if rms_slope >= 0 and mdf_slope < 0:
         return "Muscle Fatigue"
     elif rms_slope >= 0 and mdf_slope >= 0:
@@ -288,6 +312,7 @@ def classify_jasa_quadrant(rms_slope, mdf_slope):
 
 
 def compute_jasa_data(df_fatigue, n_stages=4):
+    """Compute overall and staged JASA fatigue classification data."""
     if df_fatigue is None or len(df_fatigue) < 3:
         return None
 

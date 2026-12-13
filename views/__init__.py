@@ -1,3 +1,5 @@
+"""Qt views exposed by the EMG analysis application."""
+
 from .start_view import StartView
 from .single_view import SingleView
 from .compare_view import CompareView

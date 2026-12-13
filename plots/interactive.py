@@ -1,3 +1,5 @@
+"""PyQtGraph widgets for interactive EMG signal and fatigue plots."""
+
 import numpy as np
 import pyqtgraph as pg
 from config import FS
@@ -8,6 +10,7 @@ from processing import fit_robust_trend, compute_jasa_data
 # single file
 
 def plot_raw_vs_filtered_interactive(emg):
+    """Create an interactive raw-versus-filtered EMG plot."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("raw vs filtered")
 
@@ -30,6 +33,7 @@ def plot_raw_vs_filtered_interactive(emg):
     return win
 
 def rectified_emg_interactive(emg):
+    """Create an interactive filtered-versus-rectified EMG plot."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("rectified EMG")
 
@@ -51,6 +55,7 @@ def rectified_emg_interactive(emg):
     return win
 
 def plot_onset_detection_interactive(emg):
+    """Create an interactive onset-detection and RMS threshold plot."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("onset detection")
 
@@ -80,6 +85,7 @@ def plot_onset_detection_interactive(emg):
 
 
 def plot_time_domain_interactive(emg, features_df):
+    """Create interactive plots of detected activity and time-domain features."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("Time domain parameters")
 
@@ -128,6 +134,7 @@ def plot_time_domain_interactive(emg, features_df):
     return win
 
 def plot_frequency_domain_interactive(emg, features_df):
+    """Create interactive plots of detected activity and frequency features."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("Frequency domain parameters")
 
@@ -170,6 +177,7 @@ def plot_frequency_domain_interactive(emg, features_df):
 # second screen with comparing two files
 
 def plot_compare_signals_and_ensemble_averaging_interactive(emg_a, emg_b, profile_a, profile_b):
+    """Create interactive RMS and ensemble-profile plots for two files."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("RMS & Ensemble Averaging")
 
@@ -213,6 +221,7 @@ def plot_compare_signals_and_ensemble_averaging_interactive(emg_a, emg_b, profil
 
 
 def plot_compare_feature_trend_interactive(features_a, features_b, feature_name="RMS"):
+    """Create an interactive contraction trend plot for two files."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle(f"Feature Comparison ({feature_name})")
 
@@ -258,6 +267,7 @@ def plot_compare_feature_trend_interactive(features_a, features_b, feature_name=
 
 
 def plot_compare_onset_interactive(emg_a, emg_b):
+    """Create an interactive comparison of detected onset regions."""
     win = pg.GraphicsLayoutWidget()
     win.setWindowTitle("Onset Detection Comparison")
 
@@ -294,6 +304,7 @@ def plot_compare_onset_interactive(emg_a, emg_b):
 
 
 def plot_fatigue_spectral_interactive(df_fatigue):
+    """Create an interactive MNF/MDF fatigue trend plot."""
     win = pg.GraphicsLayoutWidget()
 
     t = df_fatigue["time"].values
@@ -323,6 +334,7 @@ def plot_fatigue_spectral_interactive(df_fatigue):
     return win
 
 def plot_fatigue_amplitude_interactive(df_fatigue):
+    """Create an interactive RMS/MAV fatigue trend plot."""
     win = pg.GraphicsLayoutWidget()
 
     t = df_fatigue["time"].values
@@ -352,6 +364,7 @@ def plot_fatigue_amplitude_interactive(df_fatigue):
     return win
 
 def plot_fatigue_jasa_interactive(df_fatigue):
+    """Create an interactive JASA quadrant and stage plot."""
     win = pg.GraphicsLayoutWidget()
     jasa = compute_jasa_data(df_fatigue, n_stages=4)
 

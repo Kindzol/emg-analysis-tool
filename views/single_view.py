@@ -1,3 +1,5 @@
+"""Single-file EMG loading, processing, visualization, and export view."""
+
 import io
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
@@ -18,7 +20,10 @@ from plots import (
 
 
 class SingleView(QWidget):
+    """Provide the user interface for analyzing one EMG recording."""
+
     def __init__(self, main_window):
+        """Initialize state and build the single-file view."""
         super().__init__()
         self.main_window = main_window
 
@@ -33,6 +38,7 @@ class SingleView(QWidget):
         self._init_ui()
 
     def _init_ui(self):
+        """Build file controls, processing parameters, plots, and log output."""
         root_layout = QHBoxLayout(self)
         root_layout.setContentsMargins(12, 12, 12, 12)
         root_layout.setSpacing(12)
@@ -148,10 +154,12 @@ class SingleView(QWidget):
         root_layout.addLayout(right, stretch=1)
 
     def _log(self, text):
+        """Append a timestamp-free message to the visible analysis log."""
         self.log.append(text)
         self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
 
     def _load_file(self):
+        """Open a CSV dialog, process the selected file, and refresh controls."""
         path, _ = QFileDialog.getOpenFileName(self, "Open CSV", "", "CSV files (*.csv)")
         if not path:
             return
@@ -212,6 +220,7 @@ class SingleView(QWidget):
             self._log(f"error: {e}")
 
     def _reprocess_current_file(self):
+        """Reprocess the loaded recording using the current onset parameters."""
         if not self.current_filepath:
             return
 
@@ -235,6 +244,7 @@ class SingleView(QWidget):
             self._log(f"error reprocessing: {e}")
 
     def _reset_onset_params(self):
+        """Restore default onset parameters for the loaded exercise."""
         if not self.current_filepath:
             return
 
@@ -260,6 +270,7 @@ class SingleView(QWidget):
         self._reprocess_current_file()
 
     def _switch_view(self, view):
+        """Render the selected static and interactive analysis view."""
         self.current_view = view
         self._update_stats(view)
         if view == "raw":
@@ -294,6 +305,7 @@ class SingleView(QWidget):
             )
 
     def _update_stats(self, view):
+        """Refresh the statistics panel for the selected analysis view."""
         while self.stats_layout.count():
             item = self.stats_layout.takeAt(0)
             if item.widget():
@@ -321,6 +333,7 @@ class SingleView(QWidget):
             self.stats_layout.addLayout(row)
 
     def _show_interactive(self, widget, fig, min_height=500):
+        """Embed a plot widget and retain the corresponding static figure."""
         while self.plot_inner.count():
             item = self.plot_inner.takeAt(0)
             if item.widget():
@@ -337,6 +350,7 @@ class SingleView(QWidget):
         self.plot_inner.addWidget(widget)
 
     def _save_plot(self):
+        """Save the current static plot to disk."""
         if self.current_fig is None:
             return
 

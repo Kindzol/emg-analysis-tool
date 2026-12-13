@@ -1,8 +1,18 @@
+"""Parse metadata encoded in EMG dataset filenames."""
+
 import re
 
 # EP_2807_MADC_p6_kl_EMG_kon5kg.csv
 
 def pattern_parser(filepath):
+    """Extract participant, limb, session, and exercise metadata from a path.
+
+    Args:
+        filepath: Path or filename of an EMG CSV dataset.
+
+    Returns:
+        A dictionary containing parsed filename metadata.
+    """
 
     name = filepath.split('/')[-1].replace('.csv', '')
     parts = name.split('_')
@@ -72,4 +82,3 @@ def pattern_parser(filepath):
         "exercise_key": exercise_key,
         "exercise_variant": exercise_variant,
     }
-

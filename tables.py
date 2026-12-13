@@ -1,9 +1,12 @@
+"""Qt table widgets used to present EMG feature comparisons."""
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QComboBox
 )
 
 def create_feature_comparison_table(features_a, features_b):
+    """Create a table comparing mean feature values and percentage changes."""
     metrics = ["RMS", "MAV", "ZCR", "WL", "MNF", "MDF"]
 
     table = QTableWidget()

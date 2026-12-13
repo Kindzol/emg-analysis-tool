@@ -1,3 +1,5 @@
+"""Fatigue-analysis view with spectral, amplitude, and JASA trends."""
+
 import os
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
@@ -13,7 +15,10 @@ from plots import plot_fatigue_spectral_interactive, plot_fatigue_spectral
 
 
 class FatigueView(QWidget):
+    """Provide windowed fatigue analysis for a single EMG recording."""
+
     def __init__(self, main_window):
+        """Initialize fatigue state and build the user interface."""
         super().__init__()
         self.main_window = main_window
 
@@ -29,6 +34,7 @@ class FatigueView(QWidget):
         self._init_ui()
 
     def _init_ui(self):
+        """Build file, windowing, statistics, plot, and log controls."""
         root_layout = QHBoxLayout(self)
         root_layout.setContentsMargins(12, 12, 12, 12)
         root_layout.setSpacing(12)
@@ -138,10 +144,12 @@ class FatigueView(QWidget):
         root_layout.addLayout(right, stretch=1)
 
     def _log(self, text):
+        """Append a message to the fatigue activity log."""
         self.log.append(text)
         self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
 
     def _reset_windowing_defaults(self):
+        """Restore the default window length and overlap."""
         self.win_size_spin.blockSignals(True)
         self.overlap_spin.blockSignals(True)
 
@@ -154,6 +162,7 @@ class FatigueView(QWidget):
         self._reprocess_fatigue()
 
     def _reset_data(self):
+        """Clear loaded recording, fatigue results, plots, and metrics."""
         self.current_filepath = None
         self.parsed_info = None
         self.emg_df = None
@@ -178,6 +187,7 @@ class FatigueView(QWidget):
         self.stats_layout.addWidget(QLabel("Load a file to see fatigue metrics"))
 
     def _load_file(self):
+        """Open a CSV file and run the fatigue processing pipeline."""
         path, _ = QFileDialog.getOpenFileName(self, "Open CSV for Fatigue Analysis", "", "CSV files (*.csv)")
         if not path:
             return
@@ -211,6 +221,7 @@ class FatigueView(QWidget):
             self._reset_data()
 
     def _reprocess_fatigue(self):
+        """Recompute fatigue windows and refresh the active view."""
         if self.emg_df is None or self.emg_df.empty:
             return
 
@@ -235,6 +246,7 @@ class FatigueView(QWidget):
             print(f"Error reprocessing fatigue data: {e}")
 
     def _switch_view(self, view):
+        """Display the requested spectral, amplitude, or JASA fatigue view."""
         self.current_view = view
 
         while self.plot_inner.count():
@@ -266,6 +278,7 @@ class FatigueView(QWidget):
         self._update_stats()
 
     def _update_stats(self):
+        """Populate fatigue metric labels for the active analysis type."""
         while self.stats_layout.count():
             item = self.stats_layout.takeAt(0)
             if item.widget():
@@ -287,6 +300,7 @@ class FatigueView(QWidget):
             self.stats_layout.addWidget(QLabel(f"<b>{label_text}:</b> {val_str}"))
 
     def _save_plot(self):
+        """Save the current fatigue plot to disk."""
         if not hasattr(self, 'current_fatigue_fig') or self.current_fatigue_fig is None:
             self._log("No active plot to save.")
             return

@@ -1,3 +1,5 @@
+"""Shared configuration values and presentation helpers for EMG analysis."""
+
 FS = 1000
 K = 0.45
 SQUAT_K = 0.75
@@ -5,12 +7,14 @@ WINDOW_MS = 200
 TRIM_PERCENT = 0.1 # trim 10% from the start and end of each contraction
 
 def default_k_for_exercise(exercise_key):
+    """Return the onset-detection threshold factor for an exercise."""
     if exercise_key in {"przysiadyprzed", "przysiadypo"}:
         return SQUAT_K
     return K
 
 
 def _amp_str(val_mv, decimals_mv=3, decimals_uv=1):
+    """Format an amplitude as microvolts or millivolts."""
     if abs(val_mv) < 1.0:
         return f"{val_mv * 1000.0:.{decimals_uv}f} µV"
     return f"{val_mv:.{decimals_mv}f} mV"
@@ -48,6 +52,7 @@ STATISTICS = {
 }
 
 def _comp_amp_pair(val_a, val_b):
+    """Format a pair of compared amplitudes in a stable display unit."""
     if abs(val_a) < 1.0 and abs(val_b) < 1.0:
         return f"{val_a * 1000.0:.1f} / {val_b * 1000.0:.1f} µV"
     return f"{val_a:.3f} / {val_b:.3f} mV"
@@ -71,6 +76,7 @@ COMPARE_STATISTICS = {
 }
 
 def _trend_str(df, fit, col, auto_si=False):
+    """Format a fitted trend slope for a feature table."""
     if len(df) < 3:
         return "—"
     slope, _ = fit(df["time"].values, df[col].values)
@@ -84,6 +90,7 @@ def _trend_str(df, fit, col, auto_si=False):
 
 
 def _delta_str(df, fit, col):
+    """Format the percentage change predicted by a fitted trend."""
     if len(df) < 6:
         return "—"
     _, line = fit(df["time"].values, df[col].values)
@@ -105,6 +112,7 @@ FATIGUE_AMPLITUDE_STATISTICS = [
 ]
 
 def _jasa_state_str(df, fit):
+    """Classify the JASA quadrant represented by a fatigue dataframe."""
     if len(df) < 3:
         return "—"
     rms_s, _ = fit(df["time"].values, df["RMS"].values)

@@ -1,3 +1,5 @@
+"""Public plotting interface for static and interactive EMG visualizations."""
+
 import matplotlib.pyplot as plt
 import pyqtgraph as pg
 

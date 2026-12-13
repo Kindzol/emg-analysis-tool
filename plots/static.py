@@ -1,9 +1,12 @@
+"""Matplotlib figures for EMG signals, features, comparisons, and fatigue."""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from config import FS
 from processing import fit_robust_trend, compute_jasa_data
 
 def _scale_mv(values):
+    """Scale amplitudes to millivolts or microvolts for display."""
     arr = np.asarray(values)
     if len(arr) > 0 and np.nanmax(np.abs(arr)) < 1.0:
         return arr * 1000.0, "µV"
@@ -12,6 +15,7 @@ def _scale_mv(values):
 # single file
 
 def plot_raw_vs_filtered(emg):
+    """Plot raw and bandpass/notch-filtered EMG signals."""
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
     raw_val, raw_u = _scale_mv(emg["emg value"])
@@ -32,6 +36,7 @@ def plot_raw_vs_filtered(emg):
 
 
 def rectified_emg(emg):
+    """Plot filtered and fully rectified EMG signals."""
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
     filt_val, filt_u = _scale_mv(emg["emg filtered"])
@@ -54,6 +59,7 @@ def rectified_emg(emg):
 
 
 def plot_onset_detection(emg):
+    """Plot filtered EMG activity and the RMS onset threshold."""
     fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True)
 
     filt_val, filt_u = _scale_mv(emg["emg filtered"])
@@ -80,6 +86,7 @@ def plot_onset_detection(emg):
 
 
 def plot_time_domain(emg, features_df):
+    """Plot detected activity and time-domain features per contraction."""
     fig, axes = plt.subplots(5, 1, figsize=(10, 11))
 
     filt_val, filt_u = _scale_mv(emg["emg filtered"])
@@ -118,6 +125,7 @@ def plot_time_domain(emg, features_df):
     return fig
 
 def plot_frequency_domain(emg, features_df):
+    """Plot detected activity and frequency-domain features per contraction."""
     fig, axes = plt.subplots(3, 1, figsize=(10, 7))
 
     axes[0].plot(emg["sample"], emg["emg filtered"], linewidth=0.5, color="red", label="filtered EMG")
@@ -149,6 +157,7 @@ def plot_frequency_domain(emg, features_df):
 # second screen
 
 def plot_compare_signals_and_ensemble_averaging(emg_a, emg_b, profile_a, profile_b):
+    """Plot RMS envelopes and ensemble profiles from two EMG files."""
     fig, axes = plt.subplots(2, 1, figsize=(10, 6))
 
     # RMS Overlay
@@ -184,6 +193,7 @@ def plot_compare_signals_and_ensemble_averaging(emg_a, emg_b, profile_a, profile
 
 
 def plot_compare_feature_trend(features_a, features_b, feature_name="RMS"):
+    """Plot a selected feature across contractions for two EMG files."""
     fig, ax = plt.subplots(figsize=(10, 4.5))
 
     unit_str = " [Hz]" if feature_name in ["MNF", "MDF"] else (" [mV]" if feature_name in ["RMS", "MAV", "WL"] else "")
@@ -211,6 +221,7 @@ def plot_compare_feature_trend(features_a, features_b, feature_name="RMS"):
 
 
 def plot_compare_onset(emg_a, emg_b):
+    """Plot detected onset regions for two EMG files."""
     fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
 
     # File A
@@ -241,6 +252,7 @@ def plot_compare_onset(emg_a, emg_b):
 
 
 def plot_fatigue_spectral(df_fatigue):
+    """Plot sliding-window MNF and MDF trends."""
     fig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)
     t = df_fatigue["time"].values
 
@@ -268,6 +280,7 @@ def plot_fatigue_spectral(df_fatigue):
 
 
 def plot_fatigue_amplitude(df_fatigue):
+    """Plot sliding-window RMS and MAV trends."""
     fig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)
     t = df_fatigue["time"].values
 
@@ -294,6 +307,7 @@ def plot_fatigue_amplitude(df_fatigue):
     return fig
 
 def plot_fatigue_jasa(df_fatigue):
+    """Plot overall and staged JASA fatigue classification."""
     fig, ax = plt.subplots(figsize=(8, 6))
     jasa = compute_jasa_data(df_fatigue, n_stages=4)
 

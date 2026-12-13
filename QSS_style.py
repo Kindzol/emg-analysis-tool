@@ -1,3 +1,5 @@
+"""Application-wide Qt stylesheet."""
+
 STYLE = """
 /* Main window background and default fonts */
 QMainWindow, QWidget {
