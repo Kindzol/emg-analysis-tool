@@ -2,7 +2,6 @@
 
 EMG Analysis Tool is a desktop application for processing electromyography recordings. It supports single-file analysis, comparison of two recordings, and fatigue analysis over time.
 
----
 
 ## Features
 
@@ -34,7 +33,6 @@ EMG Analysis Tool is a desktop application for processing electromyography recor
 - Display a JASA diagram comparing RMS and MDF trends.
 - Classify the dominant state as Muscle Fatigue, Force Increase, Recovery, or Force Decrease.
 
----
 
 ## Requirements
 
@@ -47,7 +45,7 @@ EMG Analysis Tool is a desktop application for processing electromyography recor
 - Matplotlib
 - pyqtgraph
 
----
+
 ## Installation
 
 Create a virtual environment and install the dependencies:
@@ -66,7 +64,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\\.venv\\Scripts\\Activate.ps1
 ```
 
----
+
 ## Running the application
 
 From the project directory, run:
@@ -75,7 +73,6 @@ From the project directory, run:
 python main.py
 ```
 
----
 ## CSV format
 
 The application requires at least these two columns:
@@ -99,7 +96,6 @@ EP_2807_MADC_p6_kl_EMG_kon5kg.csv
 
 The parser recognizes left and right limbs and exercises such as isometric contractions, concentric contractions with a load, squats before and after training, and treadmill, cycling, or rowing sessions.
 
----
 ## Analysis parameters
 
 | Parameter | Default | Description |
@@ -112,7 +108,6 @@ The parser recognizes left and right limbs and exercises such as isometric contr
 
 The default sampling frequency is 1000 Hz and is defined in `config.py`.
 
----
 ## Project structure
 
 ```text
